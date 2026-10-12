@@ -364,22 +364,76 @@ export default function AttemptPage() {
         {/* ================================== */}
 
         <Box
-          sx={{
-            flex: 1,
+  sx={{
+    flex: 1,
 
-            minWidth: 0,
-            minHeight: 0,
+    minWidth: 0,
+    minHeight: 0,
 
-            overflowY: 'auto',
+    /*
+     * =====================================
+     * SCROLL VERTICAL
+     * =====================================
+     */
 
-            mt: 3,
+    overflowY: 'auto',
+    overflowX: 'hidden',
 
-            pr: {
-              xs: 0,
-              md: 1,
-            },
-          }}
-        >
+    /*
+     * Jangan biarkan horizontal
+     * scrollbar muncul.
+     */
+    overscrollBehaviorX: 'none',
+
+    /*
+     * =====================================
+     * SOFT VERTICAL SCROLLBAR
+     * =====================================
+     */
+
+    scrollbarWidth: 'thin',
+
+    scrollbarColor:
+      'rgba(100, 116, 139, 0.22) transparent',
+
+    '&::-webkit-scrollbar': {
+      width: 5,
+    },
+
+    '&::-webkit-scrollbar-track': {
+      background: 'transparent',
+      borderRadius: 10,
+    },
+
+    '&::-webkit-scrollbar-thumb': {
+      background:
+        'rgba(100, 116, 139, 0.22)',
+
+      borderRadius: 10,
+
+      transition:
+        'background 0.2s ease',
+    },
+
+    '&::-webkit-scrollbar-thumb:hover': {
+      background:
+        'rgba(71, 85, 105, 0.38)',
+    },
+
+    /*
+     * =====================================
+     * SPACING
+     * =====================================
+     */
+
+    mt: 3,
+
+    pr: {
+      xs: 0,
+      md: 1,
+    },
+  }}
+>
 
           {/* ================================== */}
           {/* QUESTIONS */}

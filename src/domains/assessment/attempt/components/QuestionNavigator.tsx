@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 
 import {
@@ -131,6 +132,16 @@ export default function QuestionNavigator({
 
         p: 0,
         m: 0,
+
+        /*
+         * Jangan biarkan component
+         * melebar melebihi parent.
+         */
+        width: '100%',
+        minWidth: 0,
+        boxSizing: 'border-box',
+
+        overflow: 'hidden',
       }}
     >
 
@@ -152,10 +163,9 @@ export default function QuestionNavigator({
           : 'Navigator Soal'}
       </Typography>
 
-      {/* ==================================================== */}
+
       {/* ==================================================== */}
       {/* MODE: SUMMARY */}
-      {/* ==================================================== */}
       {/* ==================================================== */}
 
       {showSummary ? (
@@ -169,6 +179,8 @@ export default function QuestionNavigator({
             flexDirection: 'column',
 
             justifyContent: 'center',
+
+            minWidth: 0,
           }}
         >
 
@@ -181,6 +193,8 @@ export default function QuestionNavigator({
               display: 'flex',
               flexDirection: 'column',
               gap: 2,
+
+              minWidth: 0,
             }}
           >
 
@@ -203,6 +217,8 @@ export default function QuestionNavigator({
                   'success.main',
 
                 color: '#fff',
+
+                minWidth: 0,
               }}
             >
               <Typography
@@ -220,6 +236,7 @@ export default function QuestionNavigator({
                 {answeredCount} / {totalQuestions}
               </Typography>
             </Box>
+
 
             {/* ================================== */}
             {/* MARKED FOR REVIEW */}
@@ -240,6 +257,8 @@ export default function QuestionNavigator({
                   'warning.main',
 
                 color: '#fff',
+
+                minWidth: 0,
               }}
             >
               <Typography
@@ -257,6 +276,7 @@ export default function QuestionNavigator({
                 {markedForReviewCount} / {totalQuestions}
               </Typography>
             </Box>
+
 
             {/* ================================== */}
             {/* UNANSWERED */}
@@ -276,6 +296,8 @@ export default function QuestionNavigator({
                 border: '1px solid',
                 borderColor:
                   'text.disabled',
+
+                minWidth: 0,
               }}
             >
               <Typography
@@ -295,6 +317,7 @@ export default function QuestionNavigator({
               </Typography>
             </Box>
 
+
             {/* ================================== */}
             {/* TOTAL */}
             {/* ================================== */}
@@ -312,6 +335,8 @@ export default function QuestionNavigator({
 
                 bgcolor:
                   'action.hover',
+
+                minWidth: 0,
               }}
             >
               <Typography
@@ -339,41 +364,102 @@ export default function QuestionNavigator({
 
       ) : (
 
-      /* ==================================================== */
-      /* ==================================================== */
-      /* MODE: NAVIGATOR (DEFAULT) */
-      /* ==================================================== */
-      /* ==================================================== */
-
         <>
+          {/* ==================================================== */}
+          {/* MODE: NAVIGATOR */}
+          {/* ==================================================== */}
 
           {/* ================================== */}
-          {/* QUESTION BUTTONS (SCROLLABLE) */}
+          {/* QUESTION BUTTONS */}
           {/* ================================== */}
 
           <Box
-            sx={{
-              flex: 1,
-              minHeight: 0,
+  sx={{
+    flex: 1,
+    minHeight: 0,
 
-              overflowY: 'auto',
+    overflowY: 'auto',
+    overflowX: 'hidden',
 
-              pr: 0.5,
+    /*
+     * =====================================
+     * SOFT VERTICAL SCROLLBAR
+     * =====================================
+     */
 
-              display: 'grid',
+    scrollbarWidth: 'thin',
 
-              /*
-               * Tetap 5 button
-               * dalam 1 baris.
-               */
-              gridTemplateColumns:
-                'repeat(5, 1fr)',
+    scrollbarColor:
+      'rgba(100, 116, 139, 0.22) transparent',
 
-              gap: 1,
+    '&::-webkit-scrollbar': {
+      width: 5,
+    },
 
-              alignContent: 'start',
-            }}
-          >
+    '&::-webkit-scrollbar-track': {
+      background: 'transparent',
+      borderRadius: 10,
+    },
+
+    '&::-webkit-scrollbar-thumb': {
+      background:
+        'rgba(100, 116, 139, 0.22)',
+
+      borderRadius: 10,
+
+      transition:
+        'background 0.2s ease',
+    },
+
+    '&::-webkit-scrollbar-thumb:hover': {
+      background:
+        'rgba(71, 85, 105, 0.38)',
+    },
+
+    /*
+     * =====================================
+     * GRID
+     * =====================================
+     */
+
+    display: 'grid',
+
+    gridTemplateColumns:
+      'repeat(5, minmax(0, 1fr))',
+
+    gap: 1,
+
+    alignContent: 'start',
+
+    /*
+     * Padding kiri-kanan kecil
+     */
+
+    pt: 1,
+    pb: 1,
+    pl: 0.25,
+    pr: 0.25,
+
+    /*
+     * Background
+     */
+
+    background:
+      'linear-gradient(180deg, #f8fafc 0%, #eef3f8 100%)',
+
+    borderRadius: 2,
+
+    border: '1px solid',
+    borderColor:
+      'rgba(148, 163, 184, 0.15)',
+
+    boxSizing: 'border-box',
+
+    width: '100%',
+    minWidth: 0,
+  }}
+>
+
             {questions.map(
               (question, index) => {
 
@@ -437,19 +523,26 @@ export default function QuestionNavigator({
                 if (
                   isCurrentQuestion
                 ) {
+
                   buttonColor =
                     'primary';
+
                 } else if (
                   isMarkedForReview
                 ) {
+
                   buttonColor =
                     'warning';
+
                 } else if (
                   isAnswered
                 ) {
+
                   buttonColor =
                     'success';
+
                 } else {
+
                   buttonColor =
                     'inherit';
                 }
@@ -457,21 +550,66 @@ export default function QuestionNavigator({
                 return (
                   <Button
                     key={question.id}
+
                     variant={
                       buttonVariant
                     }
+
                     color={
                       buttonColor
                     }
+
                     onClick={() =>
                       handleQuestionClick(
                         index
                       )
                     }
+
                     sx={{
-                      minWidth: 45,
+                      /*
+                       * =================================
+                       * BUTTON SIZE
+                       * =================================
+                       *
+                       * Height tetap 45px.
+                       *
+                       * minWidth 0 penting agar
+                       * button tidak memaksa grid
+                       * melebar.
+                       */
+
+                      minWidth: 0,
+                      width: '100%',
                       height: 45,
+
                       fontWeight: 600,
+
+                      /*
+                       * Sedikit rounded.
+                       */
+                      borderRadius: 1.5,
+
+                      /*
+                       * Pastikan padding internal
+                       * tidak membuat button
+                       * overflow.
+                       */
+
+                      px: 0.5,
+
+                      boxSizing:
+                        'border-box',
+
+                      /*
+                       * Angka tetap berada
+                       * tepat di tengah.
+                       */
+
+                      whiteSpace:
+                        'nowrap',
+
+                      overflow:
+                        'hidden',
                     }}
                   >
                     {question.order}
@@ -479,16 +617,19 @@ export default function QuestionNavigator({
                 );
               }
             )}
+
           </Box>
 
+
           {/* ================================== */}
-          {/* BAGIAN BAWAH (FIXED — TIDAK IKUT SCROLL) */}
-          {/* Legend + Info + Tombol SELESAI */}
+          {/* BAGIAN BAWAH */}
           {/* ================================== */}
 
           <Box
             sx={{
               flexShrink: 0,
+
+              minWidth: 0,
             }}
           >
 
@@ -501,11 +642,14 @@ export default function QuestionNavigator({
                 mt: 2,
 
                 display: 'grid',
+
                 gridTemplateColumns:
                   'repeat(2, minmax(0, 1fr))',
 
                 columnGap: 2,
                 rowGap: 1.25,
+
+                minWidth: 0,
               }}
             >
 
@@ -518,14 +662,20 @@ export default function QuestionNavigator({
                   display: 'flex',
                   alignItems: 'center',
                   gap: 1,
+
+                  minWidth: 0,
                 }}
               >
+
                 <Box
                   sx={{
                     flexShrink: 0,
+
                     width: 16,
                     height: 16,
+
                     borderRadius: 1,
+
                     bgcolor:
                       'success.main',
                   }}
@@ -534,10 +684,13 @@ export default function QuestionNavigator({
                 <Typography
                   variant="body2"
                   color="text.secondary"
+                  noWrap
                 >
                   Sudah dijawab
                 </Typography>
+
               </Box>
+
 
               {/* ================================== */}
               {/* CURRENT */}
@@ -548,14 +701,20 @@ export default function QuestionNavigator({
                   display: 'flex',
                   alignItems: 'center',
                   gap: 1,
+
+                  minWidth: 0,
                 }}
               >
+
                 <Box
                   sx={{
                     flexShrink: 0,
+
                     width: 16,
                     height: 16,
+
                     borderRadius: 1,
+
                     bgcolor:
                       'primary.main',
                   }}
@@ -564,10 +723,13 @@ export default function QuestionNavigator({
                 <Typography
                   variant="body2"
                   color="text.secondary"
+                  noWrap
                 >
                   Soal aktif
                 </Typography>
+
               </Box>
+
 
               {/* ================================== */}
               {/* UNANSWERED */}
@@ -578,15 +740,22 @@ export default function QuestionNavigator({
                   display: 'flex',
                   alignItems: 'center',
                   gap: 1,
+
+                  minWidth: 0,
                 }}
               >
+
                 <Box
                   sx={{
                     flexShrink: 0,
+
                     width: 16,
                     height: 16,
+
                     borderRadius: 1,
+
                     border: '1px solid',
+
                     borderColor:
                       'text.disabled',
                   }}
@@ -595,10 +764,13 @@ export default function QuestionNavigator({
                 <Typography
                   variant="body2"
                   color="text.secondary"
+                  noWrap
                 >
                   Belum dijawab
                 </Typography>
+
               </Box>
+
 
               {/* ================================== */}
               {/* REVIEW */}
@@ -609,14 +781,20 @@ export default function QuestionNavigator({
                   display: 'flex',
                   alignItems: 'center',
                   gap: 1,
+
+                  minWidth: 0,
                 }}
               >
+
                 <Box
                   sx={{
                     flexShrink: 0,
+
                     width: 16,
                     height: 16,
+
                     borderRadius: 1,
+
                     bgcolor:
                       'warning.main',
                   }}
@@ -625,28 +803,15 @@ export default function QuestionNavigator({
                 <Typography
                   variant="body2"
                   color="text.secondary"
+                  noWrap
                 >
                   Ragu-ragu
                 </Typography>
+
               </Box>
 
             </Box>
 
-            {/* ================================== */}
-            {/* INFORMATION */}
-            {/* ================================== */}
-
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{
-                mt: 2,
-              }}
-            >
-              Soal{' '}
-              {currentQuestionIndex + 1}{' '}
-              dari {questions.length}
-            </Typography>
 
             {/* ================================== */}
             {/* SELESAI BUTTON */}
@@ -655,30 +820,51 @@ export default function QuestionNavigator({
             <Box
               sx={{
                 mt: 3,
+
                 display: 'flex',
-                justifyContent: 'center',
+                justifyContent:
+                  'center',
+
+                minWidth: 0,
               }}
             >
+
               <Button
                 variant="contained"
                 size="large"
+
                 sx={{
                   px: 8,
                   py: 2,
+
                   fontWeight: 600,
+
                   borderRadius: 1,
-                  textTransform: 'uppercase',
-                  background: 'linear-gradient(to bottom, #448AFF, #0D47A1)',
+
+                  textTransform:
+                    'uppercase',
+
+                  background:
+                    'linear-gradient(to bottom, #448AFF, #0D47A1)',
+
                   color: '#fff',
-                  boxShadow: '0 4px 10px rgba(13, 71, 161, 0.3)',
+
+                  boxShadow:
+                    '0 4px 10px rgba(13, 71, 161, 0.3)',
+
                   '&:hover': {
-                    background: 'linear-gradient(to bottom, #2979FF, #0D47A1)',
+                    background:
+                      'linear-gradient(to bottom, #2979FF, #0D47A1)',
                   },
                 }}
-                onClick={handleFinishClick}
+
+                onClick={
+                  handleFinishClick
+                }
               >
                 SELESAI
               </Button>
+
             </Box>
 
           </Box>
@@ -687,8 +873,9 @@ export default function QuestionNavigator({
 
       )}
 
+
       {/* ==================================================== */}
-      {/* CANCEL & SUBMIT BUTTON (HANYA MUNCUL DI MODE SUMMARY) */}
+      {/* CANCEL & SUBMIT BUTTON */}
       {/* ==================================================== */}
 
       {showSummary && (
@@ -701,6 +888,8 @@ export default function QuestionNavigator({
 
             display: 'flex',
             gap: 1.5,
+
+            minWidth: 0,
           }}
         >
 
@@ -711,14 +900,21 @@ export default function QuestionNavigator({
           <Button
             variant="outlined"
             fullWidth
+
             sx={{
               fontWeight: 600,
               py: 1.2,
+
+              minWidth: 0,
             }}
-            onClick={handleCancelClick}
+
+            onClick={
+              handleCancelClick
+            }
           >
             Batal
           </Button>
+
 
           {/* ================================== */}
           {/* SUBMIT */}
@@ -727,17 +923,31 @@ export default function QuestionNavigator({
           <Button
             variant="contained"
             fullWidth
+
             sx={{
               fontWeight: 600,
+
               py: 1.2,
-              background: 'linear-gradient(to bottom, #448AFF, #0D47A1)',
+
+              minWidth: 0,
+
+              background:
+                'linear-gradient(to bottom, #448AFF, #0D47A1)',
+
               color: '#fff',
-              boxShadow: '0 4px 10px rgba(13, 71, 161, 0.3)',
+
+              boxShadow:
+                '0 4px 10px rgba(13, 71, 161, 0.3)',
+
               '&:hover': {
-                background: 'linear-gradient(to bottom, #2979FF, #0D47A1)',
+                background:
+                  'linear-gradient(to bottom, #2979FF, #0D47A1)',
               },
             }}
-            onClick={handleSubmitClick}
+
+            onClick={
+              handleSubmitClick
+            }
           >
             Submit
           </Button>
