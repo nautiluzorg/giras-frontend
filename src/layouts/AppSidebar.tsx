@@ -69,7 +69,7 @@ export default function Sidebar({
         <List>
           <ListItemButton
             component={NavLink}
-            to="/"
+            to="/app"
             end
             onClick={onMobileClose}
             sx={{

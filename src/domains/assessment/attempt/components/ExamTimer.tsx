@@ -1,7 +1,5 @@
-import {
-  Box,
-  Typography,
-} from '@mui/material';
+import { Box, Typography } from '@mui/material';
+import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
 
 import { useExamTimer } from '../hooks/useExamTimer';
 
@@ -14,138 +12,64 @@ export default function ExamTimer({
   startedAt,
   durationMinutes,
 }: ExamTimerProps) {
-  const {
-    remainingSeconds,
-    formattedTime,
-    isExpired,
-  } = useExamTimer({
+  const { remainingSeconds, formattedTime, isExpired } = useExamTimer({
     startedAt,
     durationMinutes,
   });
 
-  // ========================================
-  // TIMER STATUS
-  // ========================================
-
-  const isCritical =
-    remainingSeconds > 0 &&
-    remainingSeconds <= 60;
-
-  const isDanger =
-    remainingSeconds > 60 &&
-    remainingSeconds <= 5 * 60;
-
-  const isWarning =
-    remainingSeconds > 5 * 60 &&
-    remainingSeconds <= 10 * 60;
-
-  // ========================================
-  // TIMER COLOR
-  // ========================================
-
-  let timerColor:
-    | 'text.primary'
-    | 'warning.main'
-    | 'error.main';
-
-  if (isDanger || isCritical || isExpired) {
-    timerColor =
-      'error.main';
-  } else if (isWarning) {
-    timerColor =
-      'warning.main';
-  } else {
-    timerColor =
-      'text.primary';
-  }
-
-  // ========================================
-  // TIMER LABEL
-  // ========================================
-
-  let timerLabel =
-    'Sisa waktu';
-
-  if (isExpired) {
-    timerLabel =
-      'Waktu habis';
-  } else if (isCritical) {
-    timerLabel =
-      'Segera selesai';
-  } else if (isDanger) {
-    timerLabel =
-      'Waktu hampir habis';
-  } else if (isWarning) {
-    timerLabel =
-      'Perhatikan waktu';
-  }
-
-  // ========================================
-  // RENDER
-  // ========================================
+  const isWarning = remainingSeconds <= 10 * 60;
 
   return (
     <Box
       sx={{
         display: 'flex',
         alignItems: 'center',
-        gap: 1.5,
+        gap: 1.25,
+        px: { xs: 1.5, sm: 2 },
+        py: 1,
+        borderRadius: 2,
+        bgcolor: isWarning ? 'rgba(255, 218, 214, 0.72)' : '#d3e4fe',
+        color: isWarning ? 'error.main' : 'text.primary',
+        boxShadow: 'inset 0 1px 2px rgba(15, 23, 42, 0.06)',
+        flexShrink: 0,
       }}
     >
-
-      {/* ================================== */}
-      {/* LABEL */}
-      {/* ================================== */}
-
-      <Typography
-        variant="body2"
-        color="text.secondary"
-      >
-        {timerLabel}
-      </Typography>
-
-      {/* ================================== */}
-      {/* COUNTDOWN */}
-      {/* ================================== */}
-
-      <Typography
-        variant="h6"
-        
+      <Box sx={{ textAlign: 'right' }}>
+        <Typography
+          variant="caption"
+          sx={{
+            display: 'block',
+            fontWeight: 700,
+            fontSize: { xs: '0.58rem', sm: '0.65rem' },
+            letterSpacing: '0.08em',
+            textTransform: 'uppercase',
+            color: 'text.secondary',
+          }}
+        >
+          {isExpired ? 'Waktu habis' : 'Sisa waktu'}
+        </Typography>
+        <Typography
+          sx={{
+            fontSize: { xs: '1.15rem', sm: '1.45rem' },
+            lineHeight: 1.1,
+            fontWeight: 800,
+            fontVariantNumeric: 'tabular-nums',
+            letterSpacing: '-0.03em',
+          }}
+        >
+          {formattedTime}
+        </Typography>
+      </Box>
+      <TimerOutlinedIcon
         sx={{
-            fontWeight:700,
-          fontVariantNumeric:
-            'tabular-nums',
-
-          color:
-            timerColor,
-
-          minWidth: 88,
-
-          textAlign: 'right',
-
-          /*
-           * Animasi hanya ketika
-           * waktu tersisa <= 1 menit.
-           */
-          ...(isCritical && {
-            animation:
-              'girasTimerBlink 1s ease-in-out infinite',
-
-            '@keyframes girasTimerBlink': {
-              '0%, 100%': {
-                opacity: 1,
-              },
-
-              '50%': {
-                opacity: 0.35,
-              },
-            },
-          }),
+          fontSize: { xs: 22, sm: 26 },
+          animation: isWarning && !isExpired ? 'girasTimerPulse 1s infinite' : 'none',
+          '@keyframes girasTimerPulse': {
+            '0%, 100%': { opacity: 1 },
+            '50%': { opacity: 0.45 },
+          },
         }}
-      >
-        {formattedTime}
-      </Typography>
-
+      />
     </Box>
   );
 }

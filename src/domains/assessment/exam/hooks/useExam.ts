@@ -6,5 +6,6 @@ export const useExam = (id: number) => {
   return useQuery({
     queryKey: ['exam', id],
     queryFn: () => getExamById(id),
+    enabled: Number.isFinite(id) && id > 0,
   });
 };

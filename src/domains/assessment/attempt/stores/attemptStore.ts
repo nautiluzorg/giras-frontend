@@ -44,6 +44,8 @@ interface AttemptState {
     count: number
   ) => void;
 
+  resetAttempt: () => void;
+
   nextPage: (
     totalQuestions: number
   ) => void;
@@ -170,6 +172,14 @@ export const useAttemptStore =
           currentPage: 0,
 
           currentQuestionIndex: 0,
+        }),
+
+      resetAttempt: () =>
+        set({
+          currentPage: 0,
+          currentQuestionIndex: 0,
+          answers: {},
+          markedForReview: {},
         }),
 
       // ========================================

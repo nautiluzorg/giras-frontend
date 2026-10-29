@@ -1,8 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 interface UseExamTimerProps {
   startedAt: string | null;
@@ -47,65 +43,20 @@ export function useExamTimer({
   // REMAINING SECONDS
   // ========================================
 
-  const calculateRemainingSeconds =
-    () => {
-      if (deadline === null) {
-        return 0;
-      }
-
-      const now =
-        Date.now();
-
-      const difference =
-        deadline - now;
-
-      if (difference <= 0) {
-        return 0;
-      }
-
-      return Math.ceil(
-        difference / 1000
-      );
-    };
-
-  const [
-    remainingSeconds,
-    setRemainingSeconds,
-  ] = useState(
-    calculateRemainingSeconds
-  );
+  const [now, setNow] = useState(() => Date.now());
 
   // ========================================
   // COUNTDOWN
   // ========================================
 
   useEffect(() => {
-    /*
-     * Reset timer ketika
-     * startedAt atau duration berubah.
-     */
-    setRemainingSeconds(
-      calculateRemainingSeconds()
-    );
-
     if (deadline === null) {
       return;
     }
 
     const interval =
       window.setInterval(() => {
-        const remaining =
-          calculateRemainingSeconds();
-
-        setRemainingSeconds(
-          remaining
-        );
-
-        if (remaining <= 0) {
-          window.clearInterval(
-            interval
-          );
-        }
+        setNow(Date.now());
       }, 1000);
 
     return () => {
@@ -115,9 +66,12 @@ export function useExamTimer({
     };
   }, [
     deadline,
-    startedAt,
-    durationMinutes,
   ]);
+
+  const remainingSeconds =
+    deadline === null
+      ? 0
+      : Math.max(0, Math.ceil((deadline - now) / 1000));
 
   // ========================================
   // TIME CALCULATION
