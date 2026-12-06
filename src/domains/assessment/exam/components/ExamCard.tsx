@@ -1,7 +1,14 @@
 import {
   Box,
+  Chip,
   Typography,
 } from '@mui/material';
+
+import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined';
+import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
+import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 
 import { Link } from 'react-router-dom';
 
@@ -13,57 +20,81 @@ import type { Exam } from '../types/exam.types';
 interface ExamCardProps {
   exam: Exam;
   onStart?: (exam: Exam) => void;
+  isStarting?: boolean;
 }
 
 export default function ExamCard({
   exam,
   onStart,
+  isStarting = false,
 }: ExamCardProps) {
   return (
     <GirasCard
       sx={{
-        p: 2.5,
+        p: 0,
+        overflow: 'hidden',
+        border: '1px solid #e5eeff',
+        boxShadow: '0 2px 12px rgba(15,23,42,.05)',
       }}
     >
-      <Typography
-        variant="h6"
-        sx={{
-          fontWeight: 600,
-        }}
-      >
-        {exam.title}
-      </Typography>
+      <Box sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <Chip
+            icon={<FactCheckOutlinedIcon />}
+            label={exam.is_active ? 'TRYOUT TERSEDIA' : 'TIDAK AKTIF'}
+            size="small"
+            sx={{
+              bgcolor: exam.is_active ? '#dcfce7' : '#f1f5f9',
+              color: exam.is_active ? '#166534' : '#64748b',
+              fontWeight: 900,
+              fontSize: '0.62rem',
+            }}
+          />
+          <Typography variant="caption" sx={{ color: '#2563eb', fontWeight: 900 }}>
+            Paket GIRAS
+          </Typography>
+        </Box>
 
-      <Typography
-        variant="body2"
-        color="text.secondary"
-        sx={{
-          mt: 0.5,
-        }}
-      >
-        Durasi: {exam.duration} menit
-      </Typography>
+        <Typography variant="h6" sx={{ fontWeight: 900, lineHeight: 1.35 }}>
+          {exam.title}
+        </Typography>
 
-      <Box
-        sx={{
-          mt: 2,
-          display: 'flex',
-          gap: 1,
-        }}
-      >
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1, p: 1.25, borderRadius: 2, bgcolor: '#eff4ff' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
+            <AccessTimeOutlinedIcon sx={{ fontSize: 17, color: '#2563eb' }} />
+            <Typography variant="caption">{exam.duration} menit</Typography>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
+            <FactCheckOutlinedIcon sx={{ fontSize: 17, color: '#2563eb' }} />
+            <Typography variant="caption">Simulasi CBT</Typography>
+          </Box>
+        </Box>
+
+        <Typography variant="body2" sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.75, color: '#434655', fontSize: '0.78rem' }}>
+          <CheckCircleOutlinedIcon sx={{ color: '#2563eb', fontSize: 17, mt: 0.15, flexShrink: 0 }} />
+          Pengerjaan terhubung dengan timer dan halaman attempt.
+        </Typography>
+      </Box>
+
+      <Box sx={{ p: 2, bgcolor: 'rgba(239,244,255,.5)', display: 'flex', gap: 1 }}>
         <GirasButton
           component={Link}
           to={`/exams/${exam.id}`}
           variant="outlined"
+          startIcon={<VisibilityOutlinedIcon />}
+          sx={{ flex: 1 }}
         >
           Detail
         </GirasButton>
 
         <GirasButton
           variant="contained"
+          disabled={!exam.is_active || isStarting}
           onClick={() => onStart?.(exam)}
+          endIcon={<ArrowForwardOutlinedIcon />}
+          sx={{ flex: 1 }}
         >
-          Tryout
+          {isStarting ? 'Memulai...' : 'Tryout'}
         </GirasButton>
       </Box>
     </GirasCard>

@@ -63,9 +63,6 @@ const navItems = [
   ['Fitur Unggulan', '#fitur'],
   ['Kategori Ujian', '#kategori'],
   ['Analytics CBT', '#analytics'],
-  ['Model Bisnis', '#model-bisnis'],
-  ['Keunggulan', '#keunggulan'],
-  ['Testimoni', '#testimoni'],
 ];
 
 const features = [
@@ -192,7 +189,7 @@ export default function LandingPage() {
             Masuk
           </Button>
           <Button fullWidth component={Link} to="/register" variant="contained" sx={{ mt: 2 }} onClick={() => setMobileMenuOpen(false)}>
-            Coba Tryout Gratis
+            Daftar Gratis
           </Button>
         </Box>
       </Drawer>
@@ -254,7 +251,7 @@ function Header({ onMenuClick }: { onMenuClick: () => void }) {
           <Box sx={{ display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 1 }}>
             <Button component={Link} to="/login" sx={{ color: '#334155', fontWeight: 800 }}>Masuk</Button>
             <Button component={Link} to="/register" variant="contained" endIcon={<ArrowForwardOutlinedIcon />} sx={{ background: 'linear-gradient(90deg, #2563eb, #0284c7)', boxShadow: '0 10px 25px -12px rgba(37,99,235,.65)' }}>
-              Coba Tryout Gratis
+              Daftar Gratis
             </Button>
           </Box>
           <IconButton onClick={onMenuClick} sx={{ display: { xs: 'inline-flex', sm: 'none' } }} aria-label="Buka menu">
@@ -340,20 +337,20 @@ function HeroSection() {
           />
 
           {/* Judul: bagian pertama gelap, bagian kedua gradient biru tua */}
-          <Typography
+         <Typography
             component="h1"
             sx={{
               whiteSpace: { xs: 'normal', sm: 'nowrap' },
-              fontSize: { xs: '1.75rem', sm: 'clamp(1.5rem, 4.2vw, 3.75rem)' },
-              lineHeight: 1.1,
+              fontSize: { xs: '1.25rem', sm: 'clamp(1.25rem, 3vw, 2.5rem)' },
+              lineHeight: 1.15,
               fontWeight: 900,
-              letterSpacing: '-.04em',
+              letterSpacing: '-.03em',
               color: '#0f172a',
               // drop-shadow (bukan textShadow) supaya aman untuk teks gradient
               filter: 'drop-shadow(0 0 10px rgba(255,255,255,.85))',
             }}
           >
-            ASSESSMENT DIGITAL{' '}
+            ONLINE DIGITAL ASSESSMENT{' '}
             <Box
               component="span"
               sx={{
@@ -365,7 +362,7 @@ function HeroSection() {
                 WebkitTextFillColor: 'transparent',
               }}
             >
-              &amp; CBT PLATFORM
+              &amp; EXAMINATION PLATFORM
             </Box>
           </Typography>
 
@@ -380,7 +377,7 @@ function HeroSection() {
               textShadow: halo,
             }}
           >
-            Ukur Kemampuanmu,Tentukan Arah,Tingkatkan Potensimu dan  Raih Masa Depanmu!
+            Ukur Kemampuanmu,Tingkatkan Potensimu dan  Raih Masa Depanmu!
           </Typography>
 
           <Typography
@@ -433,7 +430,7 @@ function HeroSection() {
                 },
               }}
             >
-              Mulai Ujian Sekarang
+              Lihat Paket Tryout
             </Button>
 
             {/* Tombol kedua: putih, border biru muda */}
