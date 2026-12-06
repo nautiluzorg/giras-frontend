@@ -7,7 +7,7 @@ import {
   Typography,
 } from '@mui/material';
 
-import { useAttemptStore } from '../stores/attemptStore';
+import { hasAnswerValue, useAttemptStore } from '../stores/attemptStore';
 
 interface QuestionNavigatorProps {
   questions: {
@@ -475,10 +475,7 @@ export default function QuestionNavigator({
                 // ANSWERED STATUS
                 // ==================================
 
-                const isAnswered =
-                  answers[
-                    question.id
-                  ] !== undefined;
+                const isAnswered = hasAnswerValue(answers[question.id]);
 
                 // ==================================
                 // REVIEW STATUS

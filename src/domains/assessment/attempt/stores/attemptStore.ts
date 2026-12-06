@@ -1,432 +1,185 @@
 import { create } from 'zustand';
 
+import type { AttemptQuestionSnapshot } from '../types/attempt.types';
+
+export interface LocalAnswerValue {
+  selectedOptionId?: number | null;
+  selectedOptionIds?: number[];
+  answerText?: string;
+}
+
+export function hasAnswerValue(value: LocalAnswerValue | undefined): boolean {
+  if (!value) return false;
+  if (value.selectedOptionId != null) return true;
+  if (value.selectedOptionIds && value.selectedOptionIds.length > 0) return true;
+  if (value.answerText && value.answerText.trim().length > 0) return true;
+  return false;
+}
+
 interface AttemptState {
-  // ========================================
-  // NAVIGATION
-  // ========================================
-
   currentPage: number;
-
   currentQuestionIndex: number;
-
   questionsPerPage: number;
-
-  // ========================================
-  // ANSWERS
-  // ========================================
-
-  answers: Record<number, number>;
-
-  // ========================================
-  // MARK FOR REVIEW
-  // ========================================
-
-  markedForReview: Record<
-    number,
-    boolean
-  >;
-
-  // ========================================
-  // NAVIGATION ACTIONS
-  // ========================================
-
+  answers: Record<number, LocalAnswerValue>;
+  markedForReview: Record<number, boolean>;
   setCurrentPage: (page: number) => void;
-
-  setCurrentQuestionIndex: (
-    index: number
-  ) => void;
-
-  goToQuestion: (
-    questionIndex: number
-  ) => void;
-
-  setQuestionsPerPage: (
-    count: number
-  ) => void;
-
+  setCurrentQuestionIndex: (index: number) => void;
+  goToQuestion: (questionIndex: number) => void;
+  setQuestionsPerPage: (count: number) => void;
   resetAttempt: () => void;
-
-  nextPage: (
-    totalQuestions: number
-  ) => void;
-
+  hydrateAnswers: (questions: AttemptQuestionSnapshot[]) => void;
+  nextPage: (totalQuestions: number) => void;
   previousPage: () => void;
-
-  nextQuestion: (
-    totalQuestions: number
-  ) => void;
-
+  nextQuestion: (totalQuestions: number) => void;
   previousQuestion: () => void;
-
-  // ========================================
-  // ANSWER ACTION
-  // ========================================
-
-  setAnswer: (
-    questionId: number,
-    optionId: number
-  ) => void;
-
-  // ========================================
-  // REVIEW ACTION
-  // ========================================
-
-  toggleMarkForReview: (
-    questionId: number
-  ) => void;
-
-  // ========================================
-  // QUESTION STATUS
-  // ========================================
-
-  isQuestionAnswered: (
-    questionId: number
-  ) => boolean;
-
-  isQuestionMarkedForReview: (
-    questionId: number
-  ) => boolean;
-
+  setAnswer: (questionId: number, optionId: number) => void;
+  setMultiAnswer: (questionId: number, optionIds: number[]) => void;
+  setTextAnswer: (questionId: number, text: string) => void;
+  toggleMarkForReview: (questionId: number) => void;
+  isQuestionAnswered: (questionId: number) => boolean;
+  isQuestionMarkedForReview: (questionId: number) => boolean;
   getAnsweredCount: () => number;
-
   getMarkedForReviewCount: () => number;
 }
 
-export const useAttemptStore =
-  create<AttemptState>(
-    (set, get) => ({
+export const useAttemptStore = create<AttemptState>((set, get) => ({
+  currentPage: 0,
+  currentQuestionIndex: 0,
+  questionsPerPage: 5,
+  answers: {},
+  markedForReview: {},
 
-      // ========================================
-      // INITIAL STATE
-      // ========================================
+  setCurrentPage: (page) =>
+    set((state) => ({
+      currentPage: page,
+      currentQuestionIndex: page * state.questionsPerPage,
+    })),
 
+  setCurrentQuestionIndex: (index) =>
+    set((state) => ({
+      currentQuestionIndex: index,
+      currentPage: Math.floor(index / state.questionsPerPage),
+    })),
+
+  goToQuestion: (questionIndex) =>
+    set((state) => ({
+      currentQuestionIndex: questionIndex,
+      currentPage: Math.floor(questionIndex / state.questionsPerPage),
+    })),
+
+  setQuestionsPerPage: (count) =>
+    set({
+      questionsPerPage: count,
       currentPage: 0,
-
       currentQuestionIndex: 0,
+    }),
 
-      questionsPerPage: 5,
-
+  resetAttempt: () =>
+    set({
+      currentPage: 0,
+      currentQuestionIndex: 0,
       answers: {},
-
       markedForReview: {},
+    }),
 
-      // ========================================
-      // SET CURRENT PAGE
-      // ========================================
-
-      setCurrentPage: (page) =>
-        set((state) => ({
-          currentPage: page,
-
-          currentQuestionIndex:
-            page *
-            state.questionsPerPage,
-        })),
-
-      // ========================================
-      // SET CURRENT QUESTION INDEX
-      // ========================================
-
-      setCurrentQuestionIndex: (
-        index
-      ) =>
-        set((state) => ({
-          currentQuestionIndex:
-            index,
-
-          currentPage:
-            Math.floor(
-              index /
-                state.questionsPerPage
-            ),
-        })),
-
-      // ========================================
-      // GO TO QUESTION
-      // ========================================
-
-      goToQuestion: (
-        questionIndex
-      ) =>
-        set((state) => ({
-          currentQuestionIndex:
-            questionIndex,
-
-          currentPage:
-            Math.floor(
-              questionIndex /
-                state.questionsPerPage
-            ),
-        })),
-
-      // ========================================
-      // SET QUESTIONS PER PAGE
-      // ========================================
-
-      setQuestionsPerPage: (
-        count
-      ) =>
-        set({
-          questionsPerPage: count,
-
-          currentPage: 0,
-
-          currentQuestionIndex: 0,
-        }),
-
-      resetAttempt: () =>
-        set({
-          currentPage: 0,
-          currentQuestionIndex: 0,
-          answers: {},
-          markedForReview: {},
-        }),
-
-      // ========================================
-      // NEXT PAGE
-      // ========================================
-
-      nextPage: (
-        totalQuestions
-      ) =>
-        set((state) => {
-          const totalPages =
-            Math.ceil(
-              totalQuestions /
-                state.questionsPerPage
-            );
-
-          if (
-            state.currentPage >=
-            totalPages - 1
-          ) {
-            return state;
-          }
-
-          const nextPage =
-            state.currentPage + 1;
-
-          return {
-            currentPage:
-              nextPage,
-
-            currentQuestionIndex:
-              nextPage *
-              state.questionsPerPage,
+  hydrateAnswers: (questions) =>
+    set(() => {
+      const nextAnswers: Record<number, LocalAnswerValue> = {};
+      for (const q of questions) {
+        if (q.saved_response) {
+          nextAnswers[q.id] = {
+            selectedOptionId: q.saved_response.selected_option_id,
+            selectedOptionIds: q.saved_response.selected_option_ids ?? [],
+            answerText: q.saved_response.answer_text ?? '',
           };
-        }),
+        }
+      }
+      return { answers: nextAnswers };
+    }),
 
-      // ========================================
-      // PREVIOUS PAGE
-      // ========================================
+  nextPage: (totalQuestions) =>
+    set((state) => {
+      const totalPages = Math.ceil(totalQuestions / state.questionsPerPage);
+      if (state.currentPage >= totalPages - 1) return state;
+      const nextPage = state.currentPage + 1;
+      return {
+        currentPage: nextPage,
+        currentQuestionIndex: nextPage * state.questionsPerPage,
+      };
+    }),
 
-      previousPage: () =>
-        set((state) => {
-          if (
-            state.currentPage === 0
-          ) {
-            return state;
-          }
+  previousPage: () =>
+    set((state) => {
+      if (state.currentPage === 0) return state;
+      const previousPage = state.currentPage - 1;
+      return {
+        currentPage: previousPage,
+        currentQuestionIndex: previousPage * state.questionsPerPage,
+      };
+    }),
 
-          const previousPage =
-            state.currentPage - 1;
+  nextQuestion: (totalQuestions) =>
+    set((state) => {
+      if (state.currentQuestionIndex >= totalQuestions - 1) return state;
+      const nextQuestionIndex = state.currentQuestionIndex + 1;
+      return {
+        currentQuestionIndex: nextQuestionIndex,
+        currentPage: Math.floor(nextQuestionIndex / state.questionsPerPage),
+      };
+    }),
 
-          return {
-            currentPage:
-              previousPage,
+  previousQuestion: () =>
+    set((state) => {
+      if (state.currentQuestionIndex === 0) return state;
+      const previousQuestionIndex = state.currentQuestionIndex - 1;
+      return {
+        currentQuestionIndex: previousQuestionIndex,
+        currentPage: Math.floor(previousQuestionIndex / state.questionsPerPage),
+      };
+    }),
 
-            currentQuestionIndex:
-              previousPage *
-              state.questionsPerPage,
-          };
-        }),
-
-      // ========================================
-      // NEXT QUESTION
-      // ========================================
-
-      nextQuestion: (
-        totalQuestions
-      ) =>
-        set((state) => {
-
-          // ==================================
-          // LAST QUESTION
-          // ==================================
-
-          if (
-            state.currentQuestionIndex >=
-            totalQuestions - 1
-          ) {
-            return state;
-          }
-
-          // ==================================
-          // NEXT QUESTION INDEX
-          // ==================================
-
-          const nextQuestionIndex =
-            state.currentQuestionIndex + 1;
-
-          // ==================================
-          // CALCULATE PAGE
-          // ==================================
-
-          const nextPage =
-            Math.floor(
-              nextQuestionIndex /
-                state.questionsPerPage
-            );
-
-          return {
-            currentQuestionIndex:
-              nextQuestionIndex,
-
-            currentPage:
-              nextPage,
-          };
-        }),
-
-      // ========================================
-      // PREVIOUS QUESTION
-      // ========================================
-
-      previousQuestion: () =>
-        set((state) => {
-
-          // ==================================
-          // FIRST QUESTION
-          // ==================================
-
-          if (
-            state.currentQuestionIndex === 0
-          ) {
-            return state;
-          }
-
-          // ==================================
-          // PREVIOUS QUESTION INDEX
-          // ==================================
-
-          const previousQuestionIndex =
-            state.currentQuestionIndex - 1;
-
-          // ==================================
-          // CALCULATE PAGE
-          // ==================================
-
-          const previousPage =
-            Math.floor(
-              previousQuestionIndex /
-                state.questionsPerPage
-            );
-
-          return {
-            currentQuestionIndex:
-              previousQuestionIndex,
-
-            currentPage:
-              previousPage,
-          };
-        }),
-
-      // ========================================
-      // SET ANSWER
-      // ========================================
-
-      setAnswer: (
-        questionId,
-        optionId
-      ) =>
-        set((state) => ({
-          answers: {
-            ...state.answers,
-
-            [questionId]:
-              optionId,
-          },
-        })),
-
-      // ========================================
-      // TOGGLE MARK FOR REVIEW
-      // ========================================
-
-      toggleMarkForReview: (
-        questionId
-      ) =>
-        set((state) => {
-          const isMarked =
-            state.markedForReview[
-              questionId
-            ] === true;
-
-          const updatedMarks = {
-            ...state.markedForReview,
-          };
-
-          if (isMarked) {
-            delete updatedMarks[
-              questionId
-            ];
-          } else {
-            updatedMarks[
-              questionId
-            ] = true;
-          }
-
-          return {
-            markedForReview:
-              updatedMarks,
-          };
-        }),
-
-      // ========================================
-      // IS QUESTION ANSWERED
-      // ========================================
-
-      isQuestionAnswered: (
-        questionId
-      ) => {
-        return (
-          get().answers[
-            questionId
-          ] !== undefined
-        );
+  setAnswer: (questionId, optionId) =>
+    set((state) => ({
+      answers: {
+        ...state.answers,
+        [questionId]: { selectedOptionId: optionId, selectedOptionIds: [], answerText: '' },
       },
+    })),
 
-      // ========================================
-      // IS QUESTION MARKED
-      // ========================================
-
-      isQuestionMarkedForReview: (
-        questionId
-      ) => {
-        return (
-          get().markedForReview[
-            questionId
-          ] === true
-        );
+  setMultiAnswer: (questionId, optionIds) =>
+    set((state) => ({
+      answers: {
+        ...state.answers,
+        [questionId]: { selectedOptionId: null, selectedOptionIds: optionIds, answerText: '' },
       },
+    })),
 
-      // ========================================
-      // GET ANSWERED COUNT
-      // ========================================
-
-      getAnsweredCount: () => {
-        return Object.keys(
-          get().answers
-        ).length;
+  setTextAnswer: (questionId, text) =>
+    set((state) => ({
+      answers: {
+        ...state.answers,
+        [questionId]: { selectedOptionId: null, selectedOptionIds: [], answerText: text },
       },
+    })),
 
-      // ========================================
-      // GET MARKED COUNT
-      // ========================================
+  toggleMarkForReview: (questionId) =>
+    set((state) => {
+      const isMarked = state.markedForReview[questionId] === true;
+      const updatedMarks = { ...state.markedForReview };
+      if (isMarked) {
+        delete updatedMarks[questionId];
+      } else {
+        updatedMarks[questionId] = true;
+      }
+      return { markedForReview: updatedMarks };
+    }),
 
-      getMarkedForReviewCount: () => {
-        return Object.keys(
-          get().markedForReview
-        ).length;
-      },
+  isQuestionAnswered: (questionId) => hasAnswerValue(get().answers[questionId]),
 
-    })
-  );
+  isQuestionMarkedForReview: (questionId) => get().markedForReview[questionId] === true,
+
+  getAnsweredCount: () =>
+    Object.values(get().answers).filter((value) => hasAnswerValue(value)).length,
+
+  getMarkedForReviewCount: () => Object.keys(get().markedForReview).length,
+}));

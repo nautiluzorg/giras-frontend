@@ -13,7 +13,7 @@ import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 
-import { useAttemptStore } from '../stores/attemptStore';
+import { hasAnswerValue, useAttemptStore } from '../stores/attemptStore';
 
 type PaletteFilter = 'all' | 'answered' | 'marked' | 'unanswered';
 
@@ -25,6 +25,7 @@ interface NavigatorQuestion {
 interface ExamQuestionNavigatorProps {
   questions: NavigatorQuestion[];
   onSubmit: () => void;
+  submitting?: boolean;
 }
 
 const filterLabels: Record<PaletteFilter, string> = {
@@ -37,6 +38,7 @@ const filterLabels: Record<PaletteFilter, string> = {
 export default function ExamQuestionNavigator({
   questions,
   onSubmit,
+  submitting = false,
 }: ExamQuestionNavigatorProps) {
   const [filter, setFilter] = useState<PaletteFilter>('all');
   const [showSummary, setShowSummary] = useState(false);
@@ -48,8 +50,8 @@ export default function ExamQuestionNavigator({
   const markedForReview = useAttemptStore((state) => state.markedForReview);
   const goToQuestion = useAttemptStore((state) => state.goToQuestion);
 
-  const answeredCount = questions.filter(
-    (question) => answers[question.id] !== undefined,
+  const answeredCount = questions.filter((question) =>
+    hasAnswerValue(answers[question.id]),
   ).length;
   const markedCount = questions.filter(
     (question) => markedForReview[question.id] === true,
@@ -60,9 +62,9 @@ export default function ExamQuestionNavigator({
     return questions
       .map((question, index) => ({ question, index }))
       .filter(({ question }) => {
-        if (filter === 'answered') return answers[question.id] !== undefined;
+        if (filter === 'answered') return hasAnswerValue(answers[question.id]);
         if (filter === 'marked') return markedForReview[question.id] === true;
-        if (filter === 'unanswered') return answers[question.id] === undefined;
+        if (filter === 'unanswered') return !hasAnswerValue(answers[question.id]);
         return true;
       });
   }, [answers, filter, markedForReview, questions]);
@@ -81,6 +83,7 @@ export default function ExamQuestionNavigator({
             answeredCount={answeredCount}
             markedCount={markedCount}
             unansweredCount={unansweredCount}
+            submitting={submitting}
             onCancel={() => setShowSummary(false)}
             onSubmit={onSubmit}
           />
@@ -169,7 +172,7 @@ export default function ExamQuestionNavigator({
         >
           {visibleQuestions.map(({ question, index }) => {
             const isCurrent = index === currentQuestionIndex;
-            const isAnswered = answers[question.id] !== undefined;
+            const isAnswered = hasAnswerValue(answers[question.id]);
             const isMarked = markedForReview[question.id] === true;
 
             let background = '#f8f9ff';
@@ -262,12 +265,14 @@ function SummaryView({
   answeredCount,
   markedCount,
   unansweredCount,
+  submitting,
   onCancel,
   onSubmit,
 }: {
   answeredCount: number;
   markedCount: number;
   unansweredCount: number;
+  submitting: boolean;
   onCancel: () => void;
   onSubmit: () => void;
 }) {
@@ -297,16 +302,17 @@ function SummaryView({
       </Box>
 
       <Box sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
-        <Button fullWidth variant="outlined" onClick={onCancel}>
+        <Button fullWidth variant="outlined" onClick={onCancel} disabled={submitting}>
           Periksa Kembali
         </Button>
         <Button
           fullWidth
           variant="contained"
           onClick={onSubmit}
+          disabled={submitting}
           sx={{ bgcolor: '#9a4200', '&:hover': { bgcolor: '#753000' } }}
         >
-          Submit
+          {submitting ? 'Mengirim...' : 'Submit'}
         </Button>
       </Box>
     </Box>

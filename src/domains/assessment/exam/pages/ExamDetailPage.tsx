@@ -1,5 +1,6 @@
 
 import {
+  Alert,
   Box,
   Typography,
   Stack,
@@ -18,6 +19,8 @@ import LoadingState from '@/components/ui/LoadingState';
 import ErrorState from '@/components/ui/ErrorState';
 import GirasButton from '@/components/ui/GirasButton';
 import GirasCard from '@/components/ui/GirasCard';
+
+import { getApiErrorMessage } from '@/core/api/apiError';
 
 import { useExam } from '../hooks/useExam';
 import { useStartAttempt } from '../../attempt/hooks/useStartAttempts';
@@ -150,6 +153,15 @@ export default function ExamDetailPage() {
           </Stack>
 
           <Divider />
+
+          {startAttemptMutation.isError && (
+            <Alert severity="error">
+              {getApiErrorMessage(
+                startAttemptMutation.error,
+                'Gagal memulai ujian. Pastikan exam sudah memiliki revisi yang dipublish.',
+              )}
+            </Alert>
+          )}
 
           {/* Action Buttons */}
           <Box

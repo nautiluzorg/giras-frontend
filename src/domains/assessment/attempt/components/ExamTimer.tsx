@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 import { Box, Typography } from '@mui/material';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
 
@@ -5,17 +7,31 @@ import { useExamTimer } from '../hooks/useExamTimer';
 
 interface ExamTimerProps {
   startedAt: string | null;
+  expiresAt?: string | null;
   durationMinutes: number;
+  onExpire?: () => void;
 }
 
 export default function ExamTimer({
   startedAt,
+  expiresAt,
   durationMinutes,
+  onExpire,
 }: ExamTimerProps) {
   const { remainingSeconds, formattedTime, isExpired } = useExamTimer({
     startedAt,
+    expiresAt,
     durationMinutes,
   });
+
+  const expiredFiredRef = useRef(false);
+
+  useEffect(() => {
+    if (isExpired && !expiredFiredRef.current) {
+      expiredFiredRef.current = true;
+      onExpire?.();
+    }
+  }, [isExpired, onExpire]);
 
   const isWarning = remainingSeconds <= 10 * 60;
 

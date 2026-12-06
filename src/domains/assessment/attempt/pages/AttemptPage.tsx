@@ -514,7 +514,7 @@ export default function AttemptPage() {
                       value={
                         answers[
                           question.id
-                        ] ?? ''
+                        ]?.selectedOptionId ?? ''
                       }
                       onChange={(event) => {
                         const optionId =

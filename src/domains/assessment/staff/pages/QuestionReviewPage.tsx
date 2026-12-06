@@ -1,0 +1,579 @@
+import { useState, type FormEvent } from 'react';
+
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  Checkbox,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  FormControlLabel,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import LoadingState from '@/components/ui/LoadingState';
+import PageHeader from '@/components/ui/PageHeader';
+import { getApiErrorMessage } from '@/core/api/apiError';
+import { AUTHOR_ROLES, REVIEWER_ROLES } from '@/core/auth/auth.types';
+import { useAuthStore, userHasAnyRole } from '@/core/auth/authStore';
+
+import {
+  branchQuestionVersion,
+  createManualQuestion,
+  getQuestionVersion,
+  listQuestionVersions,
+  publishQuestionVersion,
+  retireQuestionVersion,
+  reviewQuestionVersion,
+  submitVersionForReview,
+  type Difficulty,
+  type ReviewDecision,
+  type WorkflowStatus,
+} from '../api/staffApi';
+
+const STATUS_OPTIONS: { value: string; label: string }[] = [
+  { value: '', label: 'Semua Status' },
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'PENDING_REVIEW', label: 'Pending Review' },
+  { value: 'REVISION_REQUIRED', label: 'Revision Required' },
+  { value: 'APPROVED', label: 'Approved' },
+  { value: 'PUBLISHED', label: 'Published' },
+  { value: 'RETIRED', label: 'Retired' },
+];
+
+export default function QuestionReviewPage() {
+  const queryClient = useQueryClient();
+  const user = useAuthStore((state) => state.user);
+  const canAuthor = userHasAnyRole(user, AUTHOR_ROLES);
+  const canReview = userHasAnyRole(user, REVIEWER_ROLES);
+
+  const [statusFilter, setStatusFilter] = useState('');
+  const [aiOnly, setAiOnly] = useState(false);
+  const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null);
+  const [actionMessage, setActionMessage] = useState<{
+    severity: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  // Review form state
+  const [decision, setDecision] = useState<ReviewDecision>('APPROVED');
+  const [reviewComments, setReviewComments] = useState('');
+  const [contentScore, setContentScore] = useState(5);
+  const [keyScore, setKeyScore] = useState(5);
+
+  // Manual create modal state
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newText, setNewText] = useState('');
+  const [newDifficulty, setNewDifficulty] = useState<Difficulty>('MEDIUM');
+  const [newExplanation, setNewExplanation] = useState('');
+  const [optA, setOptA] = useState('');
+  const [optB, setOptB] = useState('');
+  const [optC, setOptC] = useState('');
+  const [optD, setOptD] = useState('');
+  const [correctIndex, setCorrectIndex] = useState(0);
+
+  const versionsQuery = useQuery({
+    queryKey: ['staff-question-versions', statusFilter, aiOnly],
+    queryFn: () =>
+      listQuestionVersions({
+        workflow_status: statusFilter || undefined,
+        is_ai_generated: aiOnly ? true : undefined,
+      }),
+  });
+
+  const detailQuery = useQuery({
+    queryKey: ['staff-question-version-detail', selectedVersionId],
+    queryFn: () => getQuestionVersion(selectedVersionId!),
+    enabled: Boolean(selectedVersionId),
+  });
+
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: ['staff-question-versions'] });
+    if (selectedVersionId) {
+      queryClient.invalidateQueries({
+        queryKey: ['staff-question-version-detail', selectedVersionId],
+      });
+    }
+  };
+
+  const createMutation = useMutation({
+    mutationFn: createManualQuestion,
+    onSuccess: (created) => {
+      setCreateOpen(false);
+      setNewText('');
+      setNewExplanation('');
+      setOptA('');
+      setOptB('');
+      setOptC('');
+      setOptD('');
+      setSelectedVersionId(created.id);
+      setActionMessage({ severity: 'success', text: `Soal manual v1 (#${created.id}) dibuat.` });
+      invalidateAll();
+    },
+    onError: (err) => {
+      setActionMessage({
+        severity: 'error',
+        text: getApiErrorMessage(err, 'Gagal membuat soal manual.') ?? 'Gagal.',
+      });
+    },
+  });
+
+  const submitReviewMutation = useMutation({
+    mutationFn: (id: number) => submitVersionForReview(id, 'Siap direview'),
+    onSuccess: () => {
+      setActionMessage({ severity: 'success', text: 'Soal dikirim ke antrian PENDING_REVIEW.' });
+      invalidateAll();
+    },
+    onError: (err) =>
+      setActionMessage({
+        severity: 'error',
+        text: getApiErrorMessage(err, 'Gagal mengirim ke review.') ?? 'Gagal.',
+      }),
+  });
+
+  const reviewMutation = useMutation({
+    mutationFn: (id: number) =>
+      reviewQuestionVersion(id, {
+        decision,
+        comments: reviewComments,
+        content_accuracy_score: contentScore,
+        answer_key_accuracy_score: keyScore,
+        reference_verified: true,
+      }),
+    onSuccess: (res) => {
+      setReviewComments('');
+      setActionMessage({
+        severity: 'success',
+        text: `Review tercatat (${res.review.decision}). Status kini: ${res.version.workflow_status}.`,
+      });
+      invalidateAll();
+    },
+    onError: (err) =>
+      setActionMessage({
+        severity: 'error',
+        text: getApiErrorMessage(err, 'Gagal menyimpan review.') ?? 'Gagal.',
+      }),
+  });
+
+  const publishMutation = useMutation({
+    mutationFn: (id: number) => publishQuestionVersion(id),
+    onSuccess: () => {
+      setActionMessage({ severity: 'success', text: 'QuestionVersion berhasil di-PUBLISH.' });
+      invalidateAll();
+    },
+    onError: (err) =>
+      setActionMessage({
+        severity: 'error',
+        text: getApiErrorMessage(err, 'Gagal publish soal.') ?? 'Gagal.',
+      }),
+  });
+
+  const retireMutation = useMutation({
+    mutationFn: (id: number) => retireQuestionVersion(id),
+    onSuccess: () => {
+      setActionMessage({ severity: 'success', text: 'QuestionVersion berhasil di-RETIRE.' });
+      invalidateAll();
+    },
+    onError: (err) =>
+      setActionMessage({
+        severity: 'error',
+        text: getApiErrorMessage(err, 'Gagal retire soal.') ?? 'Gagal.',
+      }),
+  });
+
+  const branchMutation = useMutation({
+    mutationFn: (questionId: number) => branchQuestionVersion(questionId, 'Revisi baru dari UI'),
+    onSuccess: (newVersion) => {
+      setSelectedVersionId(newVersion.id);
+      setActionMessage({
+        severity: 'success',
+        text: `Versi baru v${newVersion.version_number} (DRAFT) berhasil dibuat.`,
+      });
+      invalidateAll();
+    },
+    onError: (err) =>
+      setActionMessage({
+        severity: 'error',
+        text: getApiErrorMessage(err, 'Gagal membuat versi baru.') ?? 'Gagal.',
+      }),
+  });
+
+  const handleCreateSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const rawOptions = [optA, optB, optC, optD]
+      .map((text, idx) => ({ option_text: text.trim(), is_correct: idx === correctIndex }))
+      .filter((opt) => opt.option_text.length > 0);
+    createMutation.mutate({
+      question_text: newText.trim(),
+      question_type: 'SINGLE_CHOICE',
+      difficulty: newDifficulty,
+      explanation: newExplanation.trim(),
+      options: rawOptions,
+    });
+  };
+
+  const detail = detailQuery.data;
+
+  return (
+    <Box>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        sx={{
+          justifyContent: 'space-between',
+          alignItems: { xs: 'flex-start', sm: 'center' },
+          gap: 2,
+        }}
+      >
+        <PageHeader
+          title="Bank Soal & Review Queue"
+          description="Kelola versi soal, tinjau draf hasil AI/manual, dan publikasikan soal terverifikasi."
+        />
+        {canAuthor && (
+          <Button
+            variant="contained"
+            startIcon={<AddOutlinedIcon />}
+            onClick={() => setCreateOpen(true)}
+          >
+            Buat Soal Manual
+          </Button>
+        )}
+      </Stack>
+
+      {actionMessage && (
+        <Alert
+          severity={actionMessage.severity}
+          sx={{ mt: 2 }}
+          onClose={() => setActionMessage(null)}
+        >
+          {actionMessage.text}
+        </Alert>
+      )}
+
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: 'center', mt: 3 }}>
+        <TextField
+          select
+          size="small"
+          label="Filter Status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          sx={{ minWidth: 220 }}
+        >
+          {STATUS_OPTIONS.map((opt) => (
+            <MenuItem key={opt.value} value={opt.value}>
+              {opt.label}
+            </MenuItem>
+          ))}
+        </TextField>
+        <FormControlLabel
+          control={<Checkbox checked={aiOnly} onChange={(e) => setAiOnly(e.target.checked)} />}
+          label="Hanya soal AI-generated"
+        />
+      </Stack>
+
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', lg: 'minmax(300px, 380px) minmax(0, 1fr)' },
+          gap: 3,
+          mt: 2.5,
+          alignItems: 'start',
+        }}
+      >
+        <Card sx={{ p: 2, borderRadius: 3, maxHeight: 680, overflowY: 'auto' }}>
+          {versionsQuery.isLoading ? (
+            <LoadingState message="Memuat daftar versi soal..." />
+          ) : !versionsQuery.data?.length ? (
+            <Alert severity="info">Belum ada versi soal sesuai filter.</Alert>
+          ) : (
+            <Stack spacing={1.25}>
+              {versionsQuery.data.map((item) => {
+                const isSelected = item.id === selectedVersionId;
+                return (
+                  <Card
+                    key={item.id}
+                    variant="outlined"
+                    onClick={() => setSelectedVersionId(item.id)}
+                    sx={{
+                      p: 1.5,
+                      borderRadius: 2,
+                      cursor: 'pointer',
+                      borderColor: isSelected ? '#0037b0' : 'divider',
+                      bgcolor: isSelected ? '#eff4ff' : '#fff',
+                    }}
+                  >
+                    <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                      <Typography variant="caption" sx={{ fontWeight: 800, color: '#0037b0' }}>
+                        Q#{item.question} • v{item.version_number}
+                      </Typography>
+                      <Chip
+                        size="small"
+                        label={item.workflow_status}
+                        color={statusColor(item.workflow_status)}
+                      />
+                    </Stack>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      {item.question_text}
+                    </Typography>
+                  </Card>
+                );
+              })}
+            </Stack>
+          )}
+        </Card>
+
+        <Card sx={{ p: 3, borderRadius: 3 }}>
+          {!selectedVersionId ? (
+            <Alert severity="info">Pilih salah satu versi soal di sebelah kiri untuk melihat detail &amp; aksi workflow.</Alert>
+          ) : detailQuery.isLoading || !detail ? (
+            <LoadingState message="Memuat detail versi soal..." />
+          ) : (
+            <Stack spacing={2.5}>
+              <Stack
+                direction="row"
+                sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}
+              >
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                  <Typography variant="h6" sx={{ fontWeight: 800 }}>
+                    Question #{detail.question} • v{detail.version_number}
+                  </Typography>
+                  <Chip label={detail.workflow_status} color={statusColor(detail.workflow_status)} />
+                  {detail.is_ai_generated && <Chip label="AI Draft" size="small" color="secondary" />}
+                </Stack>
+                <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
+                  {canAuthor &&
+                    (detail.workflow_status === 'DRAFT' ||
+                      detail.workflow_status === 'REVISION_REQUIRED') && (
+                      <Button
+                        variant="contained"
+                        size="small"
+                        onClick={() => submitReviewMutation.mutate(detail.id)}
+                        disabled={submitReviewMutation.isPending}
+                      >
+                        Kirim untuk Review
+                      </Button>
+                    )}
+                  {canReview && detail.workflow_status === 'APPROVED' && (
+                    <Button
+                      variant="contained"
+                      color="success"
+                      size="small"
+                      onClick={() => publishMutation.mutate(detail.id)}
+                      disabled={publishMutation.isPending}
+                    >
+                      Publish ke Bank Soal
+                    </Button>
+                  )}
+                  {canAuthor && detail.workflow_status === 'PUBLISHED' && (
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      onClick={() => branchMutation.mutate(detail.question)}
+                      disabled={branchMutation.isPending}
+                    >
+                      Buat Versi Baru (v{detail.version_number + 1})
+                    </Button>
+                  )}
+                  {canReview && detail.workflow_status !== 'RETIRED' && (
+                    <Button
+                      variant="outlined"
+                      color="error"
+                      size="small"
+                      onClick={() => retireMutation.mutate(detail.id)}
+                      disabled={retireMutation.isPending}
+                    >
+                      Retire
+                    </Button>
+                  )}
+                </Stack>
+              </Stack>
+
+              <Typography sx={{ whiteSpace: 'pre-line', lineHeight: 1.7 }}>
+                {detail.question_text}
+              </Typography>
+
+              <Stack spacing={1}>
+                {detail.options.map((opt) => (
+                  <Box
+                    key={opt.id}
+                    sx={{
+                      p: 1.25,
+                      borderRadius: 2,
+                      border: '1px solid',
+                      borderColor: opt.is_correct ? 'success.main' : 'divider',
+                      bgcolor: opt.is_correct ? 'rgba(46, 125, 50, 0.08)' : '#f8f9ff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <Typography variant="body2">
+                      <strong>{String.fromCharCode(64 + opt.order)}.</strong> {opt.option_text}
+                    </Typography>
+                    {opt.is_correct && <CheckCircleOutlinedIcon color="success" fontSize="small" />}
+                  </Box>
+                ))}
+              </Stack>
+
+              {detail.explanation && (
+                <Alert severity="info">
+                  <strong>Pembahasan:</strong> {detail.explanation}
+                </Alert>
+              )}
+
+              {canReview && detail.workflow_status === 'PENDING_REVIEW' && (
+                <>
+                  <Divider />
+                  <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                    Formulir Review Manual
+                  </Typography>
+                  <Stack spacing={1.5}>
+                    <TextField
+                      select
+                      size="small"
+                      label="Keputusan Review"
+                      value={decision}
+                      onChange={(e) => setDecision(e.target.value as ReviewDecision)}
+                    >
+                      <MenuItem value="APPROVED">APPROVED (Setujui)</MenuItem>
+                      <MenuItem value="REVISION_REQUIRED">REVISION_REQUIRED (Minta Revisi)</MenuItem>
+                      <MenuItem value="COMMENTED">COMMENTED (Komentar saja)</MenuItem>
+                      <MenuItem value="REJECTED">REJECTED (Tolak &amp; Retire)</MenuItem>
+                    </TextField>
+                    <Stack direction="row" spacing={1.5}>
+                      <TextField
+                        type="number"
+                        size="small"
+                        label="Akurasi Materi (1-5)"
+                        value={contentScore}
+                        onChange={(e) => setContentScore(Math.max(1, Math.min(5, Number(e.target.value) || 1)))}
+                        fullWidth
+                      />
+                      <TextField
+                        type="number"
+                        size="small"
+                        label="Akurasi Kunci (1-5)"
+                        value={keyScore}
+                        onChange={(e) => setKeyScore(Math.max(1, Math.min(5, Number(e.target.value) || 1)))}
+                        fullWidth
+                      />
+                    </Stack>
+                    <TextField
+                      size="small"
+                      multiline
+                      minRows={2}
+                      label="Catatan Reviewer"
+                      value={reviewComments}
+                      onChange={(e) => setReviewComments(e.target.value)}
+                    />
+                    <Button
+                      variant="contained"
+                      onClick={() => reviewMutation.mutate(detail.id)}
+                      disabled={reviewMutation.isPending}
+                    >
+                      Simpan Keputusan Review
+                    </Button>
+                  </Stack>
+                </>
+              )}
+            </Stack>
+          )}
+        </Card>
+      </Box>
+
+      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="sm" fullWidth>
+        <Box component="form" onSubmit={handleCreateSubmit}>
+          <DialogTitle>Buat Soal Manual (Single Choice)</DialogTitle>
+          <DialogContent>
+            <Stack spacing={2} sx={{ mt: 1 }}>
+              <TextField
+                label="Pertanyaan"
+                required
+                multiline
+                minRows={3}
+                value={newText}
+                onChange={(e) => setNewText(e.target.value)}
+              />
+              <TextField
+                select
+                label="Tingkat Kesulitan"
+                value={newDifficulty}
+                onChange={(e) => setNewDifficulty(e.target.value as Difficulty)}
+              >
+                <MenuItem value="VERY_EASY">Very Easy</MenuItem>
+                <MenuItem value="EASY">Easy</MenuItem>
+                <MenuItem value="MEDIUM">Medium</MenuItem>
+                <MenuItem value="HARD">Hard</MenuItem>
+                <MenuItem value="VERY_HARD">Very Hard</MenuItem>
+              </TextField>
+              <TextField label="Opsi A" required value={optA} onChange={(e) => setOptA(e.target.value)} />
+              <TextField label="Opsi B" required value={optB} onChange={(e) => setOptB(e.target.value)} />
+              <TextField label="Opsi C (Opsional)" value={optC} onChange={(e) => setOptC(e.target.value)} />
+              <TextField label="Opsi D (Opsional)" value={optD} onChange={(e) => setOptD(e.target.value)} />
+              <TextField
+                select
+                label="Kunci Jawaban Benar"
+                value={correctIndex}
+                onChange={(e) => setCorrectIndex(Number(e.target.value))}
+              >
+                <MenuItem value={0}>Opsi A</MenuItem>
+                <MenuItem value={1}>Opsi B</MenuItem>
+                <MenuItem value={2}>Opsi C</MenuItem>
+                <MenuItem value={3}>Opsi D</MenuItem>
+              </TextField>
+              <TextField
+                label="Pembahasan"
+                multiline
+                minRows={2}
+                value={newExplanation}
+                onChange={(e) => setNewExplanation(e.target.value)}
+              />
+            </Stack>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setCreateOpen(false)}>Batal</Button>
+            <Button type="submit" variant="contained" disabled={createMutation.isPending}>
+              Simpan Draft
+            </Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
+    </Box>
+  );
+}
+
+function statusColor(
+  status: WorkflowStatus,
+): 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'error' {
+  switch (status) {
+    case 'PUBLISHED':
+      return 'success';
+    case 'APPROVED':
+      return 'primary';
+    case 'PENDING_REVIEW':
+      return 'warning';
+    case 'REVISION_REQUIRED':
+    case 'RETIRED':
+      return 'error';
+    default:
+      return 'default';
+  }
+}
