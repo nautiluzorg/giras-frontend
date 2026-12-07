@@ -553,6 +553,13 @@ export default function ExamAttemptPage() {
                         >
                           {String(question.order).padStart(2, '0')}
                         </Box>
+                        {question.section && (
+                          <Chip
+                            size="small"
+                            label={`${question.section.code} • ${question.section.name}`}
+                            sx={{ bgcolor: '#0037b0', color: '#fff', fontWeight: 700 }}
+                          />
+                        )}
                         <Chip
                           size="small"
                           label={questionTypeLabel(question.question_type)}
@@ -607,6 +614,36 @@ export default function ExamAttemptPage() {
                       </Box>
                     </Box>
 
+                    {question.stimulus && (
+                      <Paper
+                        variant="outlined"
+                        sx={{
+                          p: 2,
+                          mb: 2,
+                          borderRadius: 2,
+                          bgcolor: '#f1f5ff',
+                          borderColor: '#c7d7fe',
+                        }}
+                      >
+                        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0037b0', mb: 0.75 }}>
+                          {question.stimulus.title}
+                        </Typography>
+                        {question.stimulus.content && (
+                          <Typography variant="body2" sx={{ whiteSpace: 'pre-line', lineHeight: 1.65 }}>
+                            {question.stimulus.content}
+                          </Typography>
+                        )}
+                        {question.stimulus.media_url && (
+                          <Box
+                            component="img"
+                            src={question.stimulus.media_url}
+                            alt={question.stimulus.title}
+                            sx={{ mt: 1.5, maxWidth: '100%', maxHeight: 320, borderRadius: 2 }}
+                          />
+                        )}
+                      </Paper>
+                    )}
+
                     <Typography
                       sx={{
                         fontSize: scale.question,
@@ -618,6 +655,15 @@ export default function ExamAttemptPage() {
                     >
                       {question.question_text}
                     </Typography>
+
+                    {question.media_url && (
+                      <Box
+                        component="img"
+                        src={question.media_url}
+                        alt={`Gambar soal ${question.order}`}
+                        sx={{ mb: 2, maxWidth: '100%', maxHeight: 340, borderRadius: 2 }}
+                      />
+                    )}
 
                     <QuestionInput
                       question={question}

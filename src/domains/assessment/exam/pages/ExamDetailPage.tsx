@@ -2,11 +2,18 @@
 import {
   Alert,
   Box,
+  Card,
   Typography,
   Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
   Divider,
   Chip,
 } from '@mui/material';
+import { useQuery } from '@tanstack/react-query';
 
 import {
   Link,
@@ -22,6 +29,7 @@ import GirasCard from '@/components/ui/GirasCard';
 
 import { getApiErrorMessage } from '@/core/api/apiError';
 
+import { getExamLeaderboard } from '../api/examApi';
 import { useExam } from '../hooks/useExam';
 import { useStartAttempt } from '../../attempt/hooks/useStartAttempts';
 
@@ -40,6 +48,12 @@ export default function ExamDetailPage() {
 
   // Mutation untuk membuat Attempt baru
   const startAttemptMutation = useStartAttempt();
+
+  const leaderboardQuery = useQuery({
+    queryKey: ['exam-leaderboard', examId],
+    queryFn: () => getExamLeaderboard(examId),
+    enabled: Boolean(examId),
+  });
 
   if (isLoading) {
     return (
@@ -224,6 +238,50 @@ export default function ExamDetailPage() {
 
         </Stack>
       </GirasCard>
+
+      <Card sx={{ p: 3, mt: 3, borderRadius: 3 }}>
+        <Typography variant="h6" sx={{ fontWeight: 800, mb: 1.5 }}>
+          Peringkat Tryout (Leaderboard)
+        </Typography>
+        {!leaderboardQuery.data?.length ? (
+          <Alert severity="info">Belum ada peserta yang menyelesaikan tryout ini.</Alert>
+        ) : (
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Peringkat</TableCell>
+                <TableCell>Peserta</TableCell>
+                <TableCell align="right">Skor</TableCell>
+                <TableCell align="right">Persentase</TableCell>
+                <TableCell align="center">Kelulusan</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {leaderboardQuery.data.map((entry) => (
+                <TableRow key={entry.attempt_id}>
+                  <TableCell>
+                    <strong>#{entry.rank}</strong>
+                  </TableCell>
+                  <TableCell>{entry.username}</TableCell>
+                  <TableCell align="right">
+                    {entry.total_score} / {entry.max_score}
+                  </TableCell>
+                  <TableCell align="right">{Number(entry.percentage).toFixed(1)}%</TableCell>
+                  <TableCell align="center">
+                    {entry.is_passed === true ? (
+                      <Chip size="small" color="success" label="Lulus" />
+                    ) : entry.is_passed === false ? (
+                      <Chip size="small" color="error" label="Belum Lulus" />
+                    ) : (
+                      <Chip size="small" label="-" />
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
     </Box>
   );
 }

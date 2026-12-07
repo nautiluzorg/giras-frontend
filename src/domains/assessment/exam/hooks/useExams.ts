@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 
 import { getExams } from '../api/examApi';
 
-export function useExams() {
+export function useExams(category?: string) {
   return useQuery({
-    queryKey: ['exams'],
-    queryFn: getExams,
+    queryKey: ['exams', category ?? 'ALL'],
+    queryFn: () => getExams(category),
   });
 }

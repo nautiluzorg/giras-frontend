@@ -4,10 +4,16 @@ import type {
   Attempt,
   AttemptQuestionSnapshot,
   AttemptResultResponse,
+  MyAttemptHistoryItem,
   SaveAttemptResponsePayload,
   SavedAttemptResponseResult,
   SubmitAttemptResponse,
 } from '../types/attempt.types';
+
+export async function getMyAttemptHistory(): Promise<MyAttemptHistoryItem[]> {
+  const response = await api.get<MyAttemptHistoryItem[]>('/attempts/me/');
+  return response.data;
+}
 
 export async function getAttempt(attemptId: number): Promise<Attempt> {
   const response = await api.get<Attempt>(`/attempts/${attemptId}/`);

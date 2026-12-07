@@ -22,9 +22,26 @@ export interface Attempt {
   remaining_seconds: number | null;
 }
 
+export interface AttemptSectionInfo {
+  id: number;
+  code: string;
+  name: string;
+  section_order: number;
+  duration_minutes: number | null;
+  passing_score: string | null;
+}
+
+export interface AttemptStimulusInfo {
+  id: number;
+  title: string;
+  content: string;
+  media_url: string;
+}
+
 export interface AttemptOptionSnapshot {
   id: number;
   option_text: string;
+  media_url?: string;
   order: number;
 }
 
@@ -39,9 +56,12 @@ export interface AttemptSavedResponse {
 export interface AttemptQuestionSnapshot {
   id: number;
   question_text: string;
+  media_url?: string;
   question_type: QuestionType;
   order: number;
   weight: string;
+  section?: AttemptSectionInfo | null;
+  stimulus?: AttemptStimulusInfo | null;
   options: AttemptOptionSnapshot[];
   saved_response: AttemptSavedResponse | null;
 }
@@ -67,18 +87,35 @@ export interface AttemptScore {
   total_score: string;
   max_score: string;
   percentage: string;
+  is_passed: boolean | null;
+  scaled_score: string | null;
   calculation_version: string;
   calculated_at: string;
+}
+
+export interface AttemptSectionScore {
+  section: number;
+  section_code: string;
+  section_name: string;
+  section_order: number;
+  total_score: string;
+  max_score: string;
+  percentage: string;
+  passing_score: string | null;
+  is_passed: boolean | null;
 }
 
 export interface SubmitAttemptResponse {
   attempt: Attempt;
   score: AttemptScore;
+  section_scores: AttemptSectionScore[];
 }
 
 export interface AttemptResultItem {
   item_id: number;
   question_order: number;
+  section_code: string | null;
+  section_name: string | null;
   question_type: QuestionType;
   question_text: string;
   weight: string;
@@ -95,5 +132,19 @@ export interface AttemptResultItem {
 export interface AttemptResultResponse {
   attempt: Attempt;
   score: AttemptScore;
+  section_scores: AttemptSectionScore[];
   items: AttemptResultItem[];
+}
+
+export interface MyAttemptHistoryItem {
+  id: number;
+  exam: number;
+  exam_title: string;
+  category_code: string | null;
+  assessment_revision: number | null;
+  status: AttemptStatus;
+  started_at: string;
+  expires_at: string | null;
+  finished_at: string | null;
+  score: AttemptScore | null;
 }

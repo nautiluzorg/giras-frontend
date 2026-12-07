@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 
 import {
+  Alert,
   Box,
   Chip,
   Container,
   InputAdornment,
   Paper,
+  Stack,
   TextField,
   Typography,
 } from '@mui/material';
@@ -19,14 +21,26 @@ import { useNavigate } from 'react-router-dom';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
+import { getApiErrorMessage } from '@/core/api/apiError';
 
 import ExamCard from '../components/ExamCard';
 import { useStartAttempt } from '../../attempt/hooks/useStartAttempts';
 import { useExams } from '../hooks/useExams';
 import type { Exam } from '../types/exam.types';
 
+const CATEGORY_CHIPS = [
+  { code: '', label: 'Semua' },
+  { code: 'CPNS', label: 'CPNS' },
+  { code: 'UTBK', label: 'UTBK-SNBT' },
+  { code: 'KEDINASAN', label: 'Kedinasan' },
+  { code: 'SD', label: 'SD' },
+  { code: 'SMP', label: 'SMP' },
+  { code: 'SMA', label: 'SMA' },
+];
+
 export default function ExamListPage() {
   const [query, setQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('');
   const [startingExamId, setStartingExamId] = useState<number | null>(null);
   const navigate = useNavigate();
   const startAttemptMutation = useStartAttempt();
@@ -35,7 +49,7 @@ export default function ExamListPage() {
     data: exams,
     isLoading,
     isError,
-  } = useExams();
+  } = useExams(selectedCategory || undefined);
 
   const visibleExams = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -132,6 +146,32 @@ export default function ExamListPage() {
               },
             }}
           />
+
+          <Stack direction="row" spacing={1} sx={{ mt: 2, flexWrap: 'wrap', gap: 1 }}>
+            {CATEGORY_CHIPS.map((item) => {
+              const active = selectedCategory === item.code;
+              return (
+                <Chip
+                  key={item.code || 'ALL'}
+                  label={item.label}
+                  clickable
+                  onClick={() => setSelectedCategory(item.code)}
+                  color={active ? 'primary' : 'default'}
+                  variant={active ? 'filled' : 'outlined'}
+                  sx={{ fontWeight: 700, bgcolor: active ? '#0037b0' : '#fff' }}
+                />
+              );
+            })}
+          </Stack>
+
+          {startAttemptMutation.isError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {getApiErrorMessage(
+                startAttemptMutation.error,
+                'Gagal memulai ujian. Pastikan tryout sudah dipublish dan Anda memiliki akses.',
+              )}
+            </Alert>
+          )}
         </Container>
       </Box>
 

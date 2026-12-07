@@ -11,6 +11,7 @@ import {
   INTERNAL_STAFF_ROLES,
   PARTICIPANT_ROLES,
 } from '@/core/auth/auth.types';
+import AttemptHistoryPage from '@/domains/assessment/attempt/pages/AttemptHistoryPage';
 import AttemptResultPage from '@/domains/assessment/attempt/pages/AttemptResultPage';
 import ExamAttemptPage from '@/domains/assessment/attempt/pages/ExamAttemptPage';
 import ExamDetailPage from '@/domains/assessment/exam/pages/ExamDetailPage';
@@ -54,6 +55,14 @@ const router = createBrowserRouter([
           {
             path: 'exams/:id',
             element: <ExamDetailPage />,
+          },
+          {
+            path: 'attempts/history',
+            element: (
+              <RoleRoute allowedRoles={PARTICIPANT_ROLES}>
+                <AttemptHistoryPage />
+              </RoleRoute>
+            ),
           },
           {
             path: 'staff/ai-generation',

@@ -45,6 +45,7 @@ interface NavItem {
 const participantNavItems: NavItem[] = [
   { label: 'Beranda', icon: <SpaceDashboardOutlinedIcon />, to: '/app', end: true },
   { label: 'Jadwal & Ujian Aktif', icon: <TimerOutlinedIcon />, to: '/exams' },
+  { label: 'Riwayat & Hasil Skor', icon: <FactCheckOutlinedIcon />, to: '/attempts/history' },
 ];
 
 function SidebarContent({ onMobileClose }: { onMobileClose: () => void }) {
