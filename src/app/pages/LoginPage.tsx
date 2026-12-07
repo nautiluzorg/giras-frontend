@@ -109,10 +109,10 @@ export default function LoginPage() {
         <TextField
           fullWidth
           required
-          label="Username"
+          label="Username atau Email"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
-          placeholder="contoh: peserta_a"
+          placeholder="contoh: peserta_demo atau nama@email.com"
           autoComplete="username"
           disabled={submitting}
           slotProps={{
@@ -156,17 +156,35 @@ export default function LoginPage() {
             },
           }}
         />
-        <FormControlLabel
-          control={
-            <Checkbox
-              checked={rememberMe}
-              onChange={(event) => setRememberMe(event.target.checked)}
-              disabled={submitting}
-            />
-          }
-          label="Ingat sesi saya"
-          sx={{ mt: 1, color: '#475569', '& .MuiFormControlLabel-label': { fontSize: '.85rem' } }}
-        />
+        <Box
+          sx={{
+            mt: 1,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 1,
+          }}
+        >
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={rememberMe}
+                onChange={(event) => setRememberMe(event.target.checked)}
+                disabled={submitting}
+              />
+            }
+            label="Ingat sesi saya"
+            sx={{ color: '#475569', '& .MuiFormControlLabel-label': { fontSize: '.85rem' } }}
+          />
+          <Box
+            component={RouterLink}
+            to="/forgot-password"
+            sx={{ color: '#2563eb', fontWeight: 700, fontSize: '.85rem', textDecoration: 'none' }}
+          >
+            Lupa password?
+          </Box>
+        </Box>
         <Button
           type="submit"
           fullWidth
@@ -185,7 +203,15 @@ export default function LoginPage() {
         color="text.secondary"
         sx={{ display: 'block', mt: 3, textAlign: 'center', lineHeight: 1.6 }}
       >
-        Dengan masuk, kamu menyetujui ketentuan penggunaan dan kebijakan privasi GIRAS.
+        Dengan masuk, kamu menyetujui{' '}
+        <Box
+          component={RouterLink}
+          to="/privacy"
+          sx={{ color: '#2563eb', fontWeight: 700, textDecoration: 'none' }}
+        >
+          ketentuan penggunaan dan kebijakan privasi (UU PDP)
+        </Box>{' '}
+        GIRAS.
       </Typography>
     </AuthLayout>
   );

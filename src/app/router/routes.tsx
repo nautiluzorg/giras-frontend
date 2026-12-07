@@ -1,10 +1,15 @@
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 
 import DashboardPage from '@/app/pages/DashboardPage';
+import ForgotPasswordPage from '@/app/pages/ForgotPasswordPage';
 import LandingPage from '@/app/pages/LandingPage';
 import LoginPage from '@/app/pages/LoginPage';
+import PrivacyPolicyPage from '@/app/pages/PrivacyPolicyPage';
 import ProductCatalogPage from '@/app/pages/ProductCatalogPage';
+import ProfilePage from '@/app/pages/ProfilePage';
 import RegisterPage from '@/app/pages/RegisterPage';
+import ResetPasswordPage from '@/app/pages/ResetPasswordPage';
+import VerifyEmailPage from '@/app/pages/VerifyEmailPage';
 import { ProtectedRoute, RoleRoute } from '@/core/auth/AuthGuard';
 import {
   AUTHOR_ROLES,
@@ -39,6 +44,22 @@ const router = createBrowserRouter([
     element: <RegisterPage />,
   },
   {
+    path: '/forgot-password',
+    element: <ForgotPasswordPage />,
+  },
+  {
+    path: '/reset-password',
+    element: <ResetPasswordPage />,
+  },
+  {
+    path: '/verify-email',
+    element: <VerifyEmailPage />,
+  },
+  {
+    path: '/privacy',
+    element: <PrivacyPolicyPage />,
+  },
+  {
     element: <ProtectedRoute />,
     children: [
       {
@@ -47,6 +68,10 @@ const router = createBrowserRouter([
           {
             path: 'app',
             element: <DashboardPage />,
+          },
+          {
+            path: 'profile',
+            element: <ProfilePage />,
           },
           {
             path: 'exams',

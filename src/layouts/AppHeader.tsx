@@ -32,9 +32,15 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
   const user = useAuthStore((state) => state.user);
   const clearAuth = useAuthStore((state) => state.clearAuth);
 
-  const displayName = user?.username ?? 'Pengguna GIRAS';
+  const displayName = user?.profile?.full_name?.trim() || user?.username || 'Pengguna GIRAS';
   const roleLabel = user?.roles?.length ? user.roles.join(' • ') : 'Terautentikasi';
-  const initials = displayName.slice(0, 2).toUpperCase();
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
 
   const handleLogout = () => {
     clearAuth();
@@ -147,30 +153,40 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
           </Box>
         </Box>
 
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            pl: { xs: 0, sm: 1 },
-            pr: 0.5,
-            py: 0.5,
-            borderRadius: 99,
-            bgcolor: '#eff4ff',
-          }}
-        >
-          <Box sx={{ display: { xs: 'none', sm: 'block' }, textAlign: 'right', pl: 1 }}>
-            <Typography sx={{ fontSize: 12, fontWeight: 700, lineHeight: 1.15 }}>
-              {displayName}
-            </Typography>
-            <Typography sx={{ color: '#434655', fontSize: 10, lineHeight: 1.15 }}>
-              {roleLabel}
-            </Typography>
+        <Tooltip title="Buka Pengaturan Profil">
+          <Box
+            component="button"
+            type="button"
+            onClick={() => navigate('/profile')}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              pl: { xs: 0, sm: 1 },
+              pr: 0.5,
+              py: 0.5,
+              borderRadius: 99,
+              bgcolor: '#eff4ff',
+              border: 0,
+              cursor: 'pointer',
+              color: 'inherit',
+              transition: 'background-color 150ms ease',
+              '&:hover': { bgcolor: '#dae2fd' },
+            }}
+          >
+            <Box sx={{ display: { xs: 'none', sm: 'block' }, textAlign: 'right', pl: 1 }}>
+              <Typography sx={{ fontSize: 12, fontWeight: 700, lineHeight: 1.15 }}>
+                {displayName}
+              </Typography>
+              <Typography sx={{ color: '#434655', fontSize: 10, lineHeight: 1.15 }}>
+                {roleLabel}
+              </Typography>
+            </Box>
+            <Avatar sx={{ width: 32, height: 32, bgcolor: '#1d4ed8', fontSize: 12, fontWeight: 800 }}>
+              {initials}
+            </Avatar>
           </Box>
-          <Avatar sx={{ width: 32, height: 32, bgcolor: '#1d4ed8', fontSize: 12, fontWeight: 800 }}>
-            {initials}
-          </Avatar>
-        </Box>
+        </Tooltip>
 
         <Tooltip title="Keluar (Logout)">
           <IconButton onClick={handleLogout} sx={{ color: '#434655' }} aria-label="Logout">

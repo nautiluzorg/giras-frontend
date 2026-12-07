@@ -16,6 +16,7 @@ import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
 import QuizOutlinedIcon from '@mui/icons-material/QuizOutlined';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import SpaceDashboardOutlinedIcon from '@mui/icons-material/SpaceDashboardOutlined';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
 import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
@@ -46,6 +47,7 @@ const participantNavItems: NavItem[] = [
   { label: 'Beranda', icon: <SpaceDashboardOutlinedIcon />, to: '/app', end: true },
   { label: 'Jadwal & Ujian Aktif', icon: <TimerOutlinedIcon />, to: '/exams' },
   { label: 'Riwayat & Hasil Skor', icon: <FactCheckOutlinedIcon />, to: '/attempts/history' },
+  { label: 'Pengaturan Profil', icon: <SettingsOutlinedIcon />, to: '/profile' },
 ];
 
 function SidebarContent({ onMobileClose }: { onMobileClose: () => void }) {

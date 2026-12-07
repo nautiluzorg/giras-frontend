@@ -1,0 +1,593 @@
+import { useState, type FormEvent } from 'react';
+
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Divider,
+  Grid,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
+import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined';
+import LockResetOutlinedIcon from '@mui/icons-material/LockResetOutlined';
+import MarkEmailReadOutlinedIcon from '@mui/icons-material/MarkEmailReadOutlined';
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
+import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
+import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
+import { useQueryClient } from '@tanstack/react-query';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
+
+import { getApiErrorMessage } from '@/core/api/apiError';
+import {
+  changePassword,
+  deactivateAccount,
+  resendVerificationEmail,
+  updateMyProfile,
+} from '@/core/auth/authApi';
+import type { TargetAssessment } from '@/core/auth/auth.types';
+import { useAuthStore } from '@/core/auth/authStore';
+
+const TARGET_OPTIONS: { value: TargetAssessment; label: string }[] = [
+  { value: 'CPNS', label: 'Persiapan CPNS (SKD & SKB)' },
+  { value: 'UTBK', label: 'UTBK-SNBT Masuk PTN' },
+  { value: 'KEDINASAN', label: 'Sekolah Kedinasan (STAN, IPDN, STIS, dll.)' },
+  { value: 'SMA', label: 'Pelajar SMA / SMK / MA' },
+  { value: 'SMP', label: 'Pelajar SMP / MTs' },
+  { value: 'SD', label: 'Pelajar SD / MI' },
+  { value: 'GENERAL', label: 'Umum / Institusi' },
+];
+
+export default function ProfilePage() {
+  const user = useAuthStore((state) => state.user);
+  return <ProfilePageContent key={user?.id ?? 'anonymous'} />;
+}
+
+function ProfilePageContent() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const user = useAuthStore((state) => state.user);
+  const setUser = useAuthStore((state) => state.setUser);
+  const clearAuth = useAuthStore((state) => state.clearAuth);
+
+  // Profile form state
+  const [fullName, setFullName] = useState(user?.profile?.full_name ?? '');
+  const [phoneNumber, setPhoneNumber] = useState(user?.profile?.phone_number ?? '');
+  const [targetAssessment, setTargetAssessment] = useState<TargetAssessment>(
+    user?.profile?.target_assessment ?? 'GENERAL',
+  );
+  const [province, setProvince] = useState(user?.profile?.province ?? '');
+  const [city, setCity] = useState(user?.profile?.city ?? '');
+  const [institutionName, setInstitutionName] = useState(user?.profile?.institution_name ?? '');
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  const [profileSuccess, setProfileSuccess] = useState('');
+
+  // Email verification state
+  const [resendingEmail, setResendingEmail] = useState(false);
+  const [verifyFeedback, setVerifyFeedback] = useState<{
+    severity: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  // Change password state
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSuccess, setPasswordSuccess] = useState('');
+
+  // Account deactivation (UU PDP) state
+  const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [deactivatePassword, setDeactivatePassword] = useState('');
+  const [deactivating, setDeactivating] = useState(false);
+  const [deactivateError, setDeactivateError] = useState('');
+
+  const emailVerified = Boolean(user?.profile?.email_verified);
+
+  const handleSaveProfile = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setProfileError('');
+    setProfileSuccess('');
+
+    setSavingProfile(true);
+    try {
+      const updatedUser = await updateMyProfile({
+        full_name: fullName.trim(),
+        phone_number: phoneNumber.trim(),
+        target_assessment: targetAssessment,
+        province: province.trim(),
+        city: city.trim(),
+        institution_name: institutionName.trim(),
+      });
+      setUser(updatedUser);
+      setProfileSuccess('Profil berhasil diperbarui.');
+    } catch (err) {
+      setProfileError(
+        getApiErrorMessage(err, 'Gagal memperbarui profil. Periksa kembali isian Anda.') ??
+          'Gagal memperbarui profil.',
+      );
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setVerifyFeedback(null);
+    setResendingEmail(true);
+    try {
+      const res = await resendVerificationEmail();
+      setVerifyFeedback({
+        severity: 'success',
+        text:
+          res.detail || 'Tautan verifikasi email telah dikirim ulang. Silakan cek kotak masuk Anda.',
+      });
+    } catch (err) {
+      setVerifyFeedback({
+        severity: 'error',
+        text:
+          getApiErrorMessage(err, 'Gagal mengirim ulang email verifikasi.') ??
+          'Gagal mengirim ulang email verifikasi.',
+      });
+    } finally {
+      setResendingEmail(false);
+    }
+  };
+
+  const handleChangePassword = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setPasswordError('');
+    setPasswordSuccess('');
+
+    if (!oldPassword) {
+      setPasswordError('Masukkan password saat ini.');
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setPasswordError('Password baru minimal terdiri dari 8 karakter.');
+      return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      setPasswordError('Konfirmasi password baru belum sama.');
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      const res = await changePassword(oldPassword, newPassword);
+      setPasswordSuccess(res.detail || 'Password berhasil diubah.');
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+    } catch (err) {
+      setPasswordError(
+        getApiErrorMessage(err, 'Gagal mengubah password. Pastikan password lama benar.') ??
+          'Gagal mengubah password.',
+      );
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  const handleDeactivateAccount = async () => {
+    setDeactivateError('');
+    if (!deactivatePassword) {
+      setDeactivateError('Masukkan password akun Anda untuk konfirmasi penonaktifan.');
+      return;
+    }
+
+    setDeactivating(true);
+    try {
+      await deactivateAccount(deactivatePassword);
+      setDeactivateOpen(false);
+      clearAuth();
+      queryClient.clear();
+      navigate('/login', { replace: true });
+    } catch (err) {
+      setDeactivateError(
+        getApiErrorMessage(err, 'Konfirmasi gagal. Pastikan password Anda benar.') ??
+          'Gagal menonaktifkan akun.',
+      );
+    } finally {
+      setDeactivating(false);
+    }
+  };
+
+  return (
+    <Box sx={{ maxWidth: 1040, mx: 'auto', pb: 6 }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 2, mb: 3 }}
+      >
+        <Box>
+          <Typography variant="h4" sx={{ fontWeight: 900, letterSpacing: '-.02em', color: '#0b1c30' }}>
+            Pengaturan Profil &amp; Keamanan
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            Kelola identitas peserta, target tryout, verifikasi email, kata sandi, dan hak data pribadi (UU PDP).
+          </Typography>
+        </Box>
+        <Button
+          component={RouterLink}
+          to="/privacy"
+          variant="outlined"
+          startIcon={<ShieldOutlinedIcon />}
+          size="small"
+        >
+          Kebijakan Privasi (UU PDP)
+        </Button>
+      </Stack>
+
+      {/* Email Verification Banner */}
+      <Card
+        elevation={0}
+        sx={{
+          mb: 3,
+          borderRadius: 3,
+          border: '1px solid',
+          borderColor: emailVerified ? '#bbf7d0' : '#fde68a',
+          bgcolor: emailVerified ? '#f0fdf4' : '#fffbeb',
+        }}
+      >
+        <CardContent sx={{ p: 2.5 }}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 2 }}
+          >
+            <Box>
+              <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                  Status Email Akun
+                </Typography>
+                <Chip
+                  size="small"
+                  icon={
+                    emailVerified ? (
+                      <CheckCircleOutlineOutlinedIcon />
+                    ) : (
+                      <WarningAmberOutlinedIcon />
+                    )
+                  }
+                  label={emailVerified ? 'Terverifikasi' : 'Belum Diverifikasi'}
+                  color={emailVerified ? 'success' : 'warning'}
+                  sx={{ fontWeight: 700 }}
+                />
+              </Stack>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                {user?.email ? (
+                  <>
+                    Email terdaftar: <strong>{user.email}</strong> • Username:{' '}
+                    <strong>{user.username}</strong>
+                  </>
+                ) : (
+                  'Alamat email belum diatur pada akun ini.'
+                )}
+              </Typography>
+            </Box>
+
+            {!emailVerified && user?.email && (
+              <Button
+                variant="contained"
+                color="warning"
+                size="small"
+                disabled={resendingEmail}
+                onClick={handleResendVerification}
+                startIcon={
+                  resendingEmail ? (
+                    <CircularProgress size={16} color="inherit" />
+                  ) : (
+                    <MarkEmailReadOutlinedIcon />
+                  )
+                }
+              >
+                {resendingEmail ? 'Mengirim...' : 'Kirim Ulang Email Verifikasi'}
+              </Button>
+            )}
+          </Stack>
+
+          {verifyFeedback && (
+            <Alert severity={verifyFeedback.severity} sx={{ mt: 2 }}>
+              {verifyFeedback.text}
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
+
+      <Grid container spacing={3}>
+        {/* Profile Form */}
+        <Grid size={{ xs: 12, lg: 7 }}>
+          <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #e5eeff' }}>
+            <CardContent sx={{ p: 3 }}>
+              <Typography variant="h6" sx={{ fontWeight: 800, color: '#0b1c30' }}>
+                Data Profil Peserta
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2.5 }}>
+                Digunakan untuk personalisasi paket tryout, sertifikat hasil, dan analitik wilayah.
+              </Typography>
+
+              {profileError && (
+                <Alert severity="error" sx={{ mb: 2 }}>
+                  {profileError}
+                </Alert>
+              )}
+              {profileSuccess && (
+                <Alert severity="success" sx={{ mb: 2 }}>
+                  {profileSuccess}
+                </Alert>
+              )}
+
+              <Box component="form" onSubmit={handleSaveProfile}>
+                <Grid container spacing={2}>
+                  <Grid size={{ xs: 12 }}>
+                    <TextField
+                      fullWidth
+                      label="Nama lengkap"
+                      value={fullName}
+                      onChange={(event) => setFullName(event.target.value)}
+                      disabled={savingProfile}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      fullWidth
+                      label="Nomor WhatsApp"
+                      value={phoneNumber}
+                      onChange={(event) => setPhoneNumber(event.target.value)}
+                      placeholder="08xxxxxxxxxx"
+                      disabled={savingProfile}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      fullWidth
+                      select
+                      label="Target asesmen utama"
+                      value={targetAssessment}
+                      onChange={(event) =>
+                        setTargetAssessment(event.target.value as TargetAssessment)
+                      }
+                      disabled={savingProfile}
+                    >
+                      {TARGET_OPTIONS.map((opt) => (
+                        <MenuItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      fullWidth
+                      label="Provinsi"
+                      value={province}
+                      onChange={(event) => setProvince(event.target.value)}
+                      placeholder="contoh: Jawa Barat"
+                      disabled={savingProfile}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      fullWidth
+                      label="Kota / Kabupaten"
+                      value={city}
+                      onChange={(event) => setCity(event.target.value)}
+                      placeholder="contoh: Kota Bandung"
+                      disabled={savingProfile}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12 }}>
+                    <TextField
+                      fullWidth
+                      label="Asal Sekolah / Universitas / Instansi"
+                      value={institutionName}
+                      onChange={(event) => setInstitutionName(event.target.value)}
+                      placeholder="contoh: SMAN 3 Bandung atau Umum"
+                      disabled={savingProfile}
+                    />
+                  </Grid>
+                </Grid>
+
+                <Box sx={{ mt: 3, display: 'flex', justifyContent: 'flex-end' }}>
+                  <Button
+                    type="submit"
+                    variant="contained"
+                    disabled={savingProfile}
+                    startIcon={
+                      savingProfile ? (
+                        <CircularProgress size={16} color="inherit" />
+                      ) : (
+                        <SaveOutlinedIcon />
+                      )
+                    }
+                  >
+                    {savingProfile ? 'Menyimpan...' : 'Simpan Perubahan'}
+                  </Button>
+                </Box>
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        {/* Right column: Change Password & UU PDP Danger Zone */}
+        <Grid size={{ xs: 12, lg: 5 }}>
+          <Stack sx={{ gap: 3 }}>
+            {/* Change Password */}
+            <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #e5eeff' }}>
+              <CardContent sx={{ p: 3 }}>
+                <Stack direction="row" sx={{ alignItems: 'center', gap: 1, mb: 0.5 }}>
+                  <LockResetOutlinedIcon sx={{ color: '#1d4ed8' }} />
+                  <Typography variant="h6" sx={{ fontWeight: 800, color: '#0b1c30' }}>
+                    Ubah Password
+                  </Typography>
+                </Stack>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+                  Ganti kata sandi secara berkala untuk menjaga keamanan akun Anda.
+                </Typography>
+
+                {passwordError && (
+                  <Alert severity="error" sx={{ mb: 2 }}>
+                    {passwordError}
+                  </Alert>
+                )}
+                {passwordSuccess && (
+                  <Alert severity="success" sx={{ mb: 2 }}>
+                    {passwordSuccess}
+                  </Alert>
+                )}
+
+                <Box component="form" onSubmit={handleChangePassword}>
+                  <Stack sx={{ gap: 2 }}>
+                    <TextField
+                      fullWidth
+                      required
+                      type="password"
+                      label="Password saat ini"
+                      value={oldPassword}
+                      onChange={(event) => setOldPassword(event.target.value)}
+                      autoComplete="current-password"
+                      disabled={savingPassword}
+                    />
+                    <TextField
+                      fullWidth
+                      required
+                      type="password"
+                      label="Password baru"
+                      value={newPassword}
+                      onChange={(event) => setNewPassword(event.target.value)}
+                      autoComplete="new-password"
+                      helperText="Minimal 8 karakter"
+                      disabled={savingPassword}
+                    />
+                    <TextField
+                      fullWidth
+                      required
+                      type="password"
+                      label="Konfirmasi password baru"
+                      value={confirmNewPassword}
+                      onChange={(event) => setConfirmNewPassword(event.target.value)}
+                      autoComplete="new-password"
+                      disabled={savingPassword}
+                    />
+                    <Button
+                      type="submit"
+                      variant="outlined"
+                      disabled={savingPassword}
+                      startIcon={
+                        savingPassword ? <CircularProgress size={16} color="inherit" /> : undefined
+                      }
+                    >
+                      {savingPassword ? 'Memproses...' : 'Perbarui Password'}
+                    </Button>
+                  </Stack>
+                </Box>
+              </CardContent>
+            </Card>
+
+            {/* Danger Zone (UU PDP) */}
+            <Card
+              elevation={0}
+              sx={{
+                borderRadius: 3,
+                border: '1px solid #fecaca',
+                bgcolor: '#fef2f2',
+              }}
+            >
+              <CardContent sx={{ p: 3 }}>
+                <Stack direction="row" sx={{ alignItems: 'center', gap: 1, mb: 0.75 }}>
+                  <DeleteForeverOutlinedIcon color="error" />
+                  <Typography variant="h6" sx={{ fontWeight: 800, color: '#991b1b' }}>
+                    Zona Berbahaya (Hak UU PDP)
+                  </Typography>
+                </Stack>
+                <Typography variant="body2" sx={{ color: '#7f1d1d', lineHeight: 1.65 }}>
+                  Sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi, Anda berhak menarik
+                  persetujuan serta menonaktifkan dan menganonimkan seluruh data pribadi pada akun
+                  ini. Tindakan ini bersifat permanen dan Anda tidak dapat masuk kembali.
+                </Typography>
+
+                <Divider sx={{ my: 2, borderColor: '#fecaca' }} />
+
+                <Button
+                  variant="contained"
+                  color="error"
+                  fullWidth
+                  startIcon={<DeleteForeverOutlinedIcon />}
+                  onClick={() => {
+                    setDeactivateError('');
+                    setDeactivatePassword('');
+                    setDeactivateOpen(true);
+                  }}
+                >
+                  Nonaktifkan &amp; Anonimkan Akun
+                </Button>
+              </CardContent>
+            </Card>
+          </Stack>
+        </Grid>
+      </Grid>
+
+      {/* Deactivation Confirmation Dialog */}
+      <Dialog
+        open={deactivateOpen}
+        onClose={() => !deactivating && setDeactivateOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 800, color: '#991b1b' }}>
+          Konfirmasi Nonaktifkan Akun
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>
+            Akun Anda akan segera dinonaktifkan dan data pribadi (nama lengkap, email, nomor HP,
+            domisili, dan instansi) akan dianonimkan secara permanen. Masukkan password Anda untuk
+            melanjutkan.
+          </DialogContentText>
+          {deactivateError && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {deactivateError}
+            </Alert>
+          )}
+          <TextField
+            autoFocus
+            fullWidth
+            required
+            type="password"
+            label="Konfirmasi password akun"
+            value={deactivatePassword}
+            onChange={(event) => setDeactivatePassword(event.target.value)}
+            disabled={deactivating}
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button onClick={() => setDeactivateOpen(false)} disabled={deactivating}>
+            Batal
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={handleDeactivateAccount}
+            disabled={deactivating}
+            startIcon={deactivating ? <CircularProgress size={16} color="inherit" /> : undefined}
+          >
+            {deactivating ? 'Memproses...' : 'Ya, Nonaktifkan Akun'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
+  );
+}

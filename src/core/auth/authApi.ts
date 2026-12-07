@@ -1,6 +1,12 @@
 import api from '@/core/api/axios';
 
-import type { TokenPair, UserProfile } from './auth.types';
+import type {
+  ParticipantProfileData,
+  RegisterPayload,
+  RegisterResponse,
+  TokenPair,
+  UserProfile,
+} from './auth.types';
 
 export async function loginWithPassword(
   username: string,
@@ -13,7 +19,75 @@ export async function loginWithPassword(
   return response.data;
 }
 
+export async function registerParticipant(
+  payload: RegisterPayload,
+): Promise<RegisterResponse> {
+  const response = await api.post<RegisterResponse>('/auth/register/', payload);
+  return response.data;
+}
+
 export async function fetchCurrentUser(): Promise<UserProfile> {
   const response = await api.get<UserProfile>('/auth/me/');
+  return response.data;
+}
+
+export async function updateMyProfile(
+  payload: Partial<
+    Pick<
+      ParticipantProfileData,
+      'full_name' | 'phone_number' | 'target_assessment' | 'province' | 'city' | 'institution_name'
+    >
+  >,
+): Promise<UserProfile> {
+  const response = await api.patch<UserProfile>('/auth/me/', payload);
+  return response.data;
+}
+
+export async function verifyEmail(uid: string, token: string): Promise<{ detail: string; user: UserProfile }> {
+  const response = await api.post<{ detail: string; user: UserProfile }>('/auth/verify-email/', {
+    uid,
+    token,
+  });
+  return response.data;
+}
+
+export async function resendVerificationEmail(): Promise<{ detail: string }> {
+  const response = await api.post<{ detail: string }>('/auth/resend-verification/', {});
+  return response.data;
+}
+
+export async function requestPasswordReset(email: string): Promise<{ detail: string }> {
+  const response = await api.post<{ detail: string }>('/auth/password-reset/', { email });
+  return response.data;
+}
+
+export async function confirmPasswordReset(
+  uid: string,
+  token: string,
+  new_password: string,
+): Promise<{ detail: string }> {
+  const response = await api.post<{ detail: string }>('/auth/password-reset/confirm/', {
+    uid,
+    token,
+    new_password,
+  });
+  return response.data;
+}
+
+export async function changePassword(
+  old_password: string,
+  new_password: string,
+): Promise<{ detail: string }> {
+  const response = await api.post<{ detail: string }>('/auth/change-password/', {
+    old_password,
+    new_password,
+  });
+  return response.data;
+}
+
+export async function deactivateAccount(password: string): Promise<{ detail: string }> {
+  const response = await api.post<{ detail: string }>('/auth/deactivate-account/', {
+    password,
+  });
   return response.data;
 }
