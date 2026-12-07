@@ -25,6 +25,7 @@ import { Link as RouterLink, useParams } from 'react-router-dom';
 
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
+import MathText from '@/components/ui/MathText';
 import PageHeader from '@/components/ui/PageHeader';
 import { getApiErrorMessage } from '@/core/api/apiError';
 import { getExamLeaderboard } from '@/domains/assessment/exam/api/examApi';
@@ -257,9 +258,7 @@ export default function AttemptResultPage() {
                   {statusChip}
                 </Stack>
 
-                <Typography sx={{ whiteSpace: 'pre-line', lineHeight: 1.65, mb: 1.5 }}>
-                  {item.question_text}
-                </Typography>
+                <MathText text={item.question_text} sx={{ lineHeight: 1.65, mb: 1.5 }} />
 
                 {item.answer_text && (
                   <Alert severity="info" sx={{ mb: 1.5 }}>
@@ -276,9 +275,12 @@ export default function AttemptResultPage() {
                 {item.explanation && (
                   <>
                     <Divider sx={{ my: 1.5 }} />
-                    <Typography variant="body2" color="text.secondary">
-                      <strong>Pembahasan:</strong> {item.explanation}
-                    </Typography>
+                    <Box sx={{ color: 'text.secondary', fontSize: '0.875rem', lineHeight: 1.65 }}>
+                      <Typography component="span" variant="body2" sx={{ fontWeight: 700, mr: 0.5 }}>
+                        Pembahasan:
+                      </Typography>
+                      <MathText text={item.explanation} component="span" />
+                    </Box>
                   </>
                 )}
               </Card>

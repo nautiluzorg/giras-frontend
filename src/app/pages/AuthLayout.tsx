@@ -6,7 +6,7 @@ import AutoGraphOutlinedIcon from '@mui/icons-material/AutoGraphOutlined';
 import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
 import { Link as RouterLink } from 'react-router-dom';
 
-import mahasiswaLab from '@/assets/carousel/mahasiswa-lab.jpg';
+import mahasiswaLab from '@/assets/carousel/mahasiswa-lab.webp';
 
 interface AuthLayoutProps {
   children: ReactNode;

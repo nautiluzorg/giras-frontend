@@ -27,6 +27,7 @@ import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined';
 import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import CloudDoneOutlinedIcon from '@mui/icons-material/CloudDoneOutlined';
+import CloudOffOutlinedIcon from '@mui/icons-material/CloudOffOutlined';
 import CloudSyncOutlinedIcon from '@mui/icons-material/CloudSyncOutlined';
 import FormatSizeOutlinedIcon from '@mui/icons-material/FormatSizeOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -35,6 +36,7 @@ import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import SupportAgentOutlinedIcon from '@mui/icons-material/SupportAgentOutlined';
+import SyncOutlinedIcon from '@mui/icons-material/SyncOutlined';
 import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import VolumeUpOutlinedIcon from '@mui/icons-material/VolumeUpOutlined';
@@ -42,6 +44,7 @@ import VolumeUpOutlinedIcon from '@mui/icons-material/VolumeUpOutlined';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 
+import MathText from '@/components/ui/MathText';
 import { getApiErrorMessage } from '@/core/api/apiError';
 import { useAuthStore } from '@/core/auth/authStore';
 
@@ -53,6 +56,13 @@ import { useAttempt } from '../hooks/useAttempt';
 import { useAttemptQuestions } from '../hooks/useAttemptQuestions';
 import { hasAnswerValue, useAttemptStore } from '../stores/attemptStore';
 import type { AttemptQuestionSnapshot, SaveAttemptResponsePayload } from '../types/attempt.types';
+import {
+  clearPendingResponses,
+  enqueuePendingResponse,
+  isRetryableNetworkError,
+  loadPendingResponses,
+  removePendingResponse,
+} from '../utils/offlineResponseQueue';
 
 type FontScale = 'sm' | 'md' | 'lg';
 
@@ -66,20 +76,34 @@ const TEXT_QUESTION_TYPES = new Set(['ESSAY', 'SHORT_ANSWER', 'NUMERICAL']);
 
 export default function ExamAttemptPage() {
   const { attemptId } = useParams();
+  const attemptIdNumber = Number(attemptId);
+  return <ExamAttemptContent key={attemptIdNumber} attemptIdNumber={attemptIdNumber} />;
+}
+
+function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
 
-  const attemptIdNumber = Number(attemptId);
   const [fontScale, setFontScale] = useState<FontScale>('md');
   const [audioGuideOpen, setAudioGuideOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState<{
-    severity: 'info' | 'error' | 'success';
+    severity: 'info' | 'error' | 'success' | 'warning';
     text: string;
   } | null>(null);
   const [savingItemIds, setSavingItemIds] = useState<Record<number, boolean>>({});
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
+  const [pendingQueue, setPendingQueue] = useState<Record<number, SaveAttemptResponsePayload>>(() =>
+    loadPendingResponses(attemptIdNumber),
+  );
+  const [isFlushingQueue, setIsFlushingQueue] = useState(false);
+
   const textTimersRef = useRef<Record<number, number>>({});
+  const pendingTextPayloadsRef = useRef<Record<number, SaveAttemptResponsePayload>>({});
   const hydratedAttemptRef = useRef<number | null>(null);
+  const flushingRef = useRef(false);
 
   const {
     data: attempt,
@@ -116,16 +140,18 @@ export default function ExamAttemptPage() {
   // Redirect automatically if attempt is already SUBMITTED or EXPIRED
   useEffect(() => {
     if (attempt && attempt.status !== 'IN_PROGRESS') {
+      clearPendingResponses(attempt.id);
       navigate(`/attempts/${attempt.id}/result`, { replace: true });
     }
   }, [attempt, navigate]);
 
-  // Reset store and hydrate saved responses from server snapshot
+  // Reset store and hydrate saved responses (overlaying any unsynced local responses)
   useEffect(() => {
     if (attempt?.id && questions && hydratedAttemptRef.current !== attempt.id) {
       hydratedAttemptRef.current = attempt.id;
       resetAttempt();
-      hydrateAnswers(questions);
+      const localPending = loadPendingResponses(attempt.id);
+      hydrateAnswers(questions, localPending);
     }
   }, [attempt?.id, hydrateAnswers, questions, resetAttempt]);
 
@@ -137,32 +163,139 @@ export default function ExamAttemptPage() {
     };
   }, []);
 
-  const saveMutation = useMutation({
-    mutationFn: (payload: SaveAttemptResponsePayload) =>
-      saveAttemptResponse(attemptIdNumber, payload),
-    onMutate: (payload) => {
+  const persistSingleResponse = useCallback(
+    async (payload: SaveAttemptResponsePayload): Promise<'synced' | 'queued' | 'rejected'> => {
+      // Always persist locally first so sudden disconnect/refresh never drops an answer
+      const updatedQueue = enqueuePendingResponse(attemptIdNumber, payload);
+      setPendingQueue(updatedQueue);
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        return 'queued';
+      }
+
       setSavingItemIds((prev) => ({ ...prev, [payload.item_id]: true }));
+      try {
+        await saveAttemptResponse(attemptIdNumber, payload);
+        const afterRemove = removePendingResponse(attemptIdNumber, payload.item_id);
+        setPendingQueue(afterRemove);
+        return 'synced';
+      } catch (err) {
+        if (isRetryableNetworkError(err)) {
+          return 'queued';
+        }
+        // Non-retryable 4xx error (e.g. attempt already expired/submitted)
+        const afterRemove = removePendingResponse(attemptIdNumber, payload.item_id);
+        setPendingQueue(afterRemove);
+        setSnackbarMessage({
+          severity: 'error',
+          text: getApiErrorMessage(err, 'Gagal menyimpan jawaban ke server.') ?? 'Gagal menyimpan.',
+        });
+        queryClient.invalidateQueries({ queryKey: ['attempt', attemptIdNumber] });
+        return 'rejected';
+      } finally {
+        setSavingItemIds((prev) => {
+          const next = { ...prev };
+          delete next[payload.item_id];
+          return next;
+        });
+      }
     },
-    onSettled: (_data, _error, payload) => {
-      setSavingItemIds((prev) => {
-        const next = { ...prev };
-        delete next[payload.item_id];
-        return next;
-      });
+    [attemptIdNumber, queryClient],
+  );
+
+  const flushPendingQueue = useCallback(
+    async (showSuccessToast = false): Promise<boolean> => {
+      if (flushingRef.current) return false;
+      const queued = loadPendingResponses(attemptIdNumber);
+      const items = Object.values(queued);
+      if (items.length === 0) return true;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
+
+      flushingRef.current = true;
+      setIsFlushingQueue(true);
+      let syncedCount = 0;
+
+      try {
+        for (const payload of items) {
+          const outcome = await persistSingleResponse(payload);
+          if (outcome === 'queued') {
+            return false;
+          }
+          if (outcome === 'synced') {
+            syncedCount += 1;
+          }
+        }
+        if (showSuccessToast && syncedCount > 0) {
+          setSnackbarMessage({
+            severity: 'success',
+            text: `${syncedCount} jawaban lokal berhasil disinkronkan ke server.`,
+          });
+        }
+        return Object.keys(loadPendingResponses(attemptIdNumber)).length === 0;
+      } finally {
+        flushingRef.current = false;
+        setIsFlushingQueue(false);
+      }
     },
-    onError: (err) => {
+    [attemptIdNumber, persistSingleResponse],
+  );
+
+  // Track browser online/offline events & auto-flush when connection returns
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      void flushPendingQueue(true);
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
       setSnackbarMessage({
-        severity: 'error',
-        text: getApiErrorMessage(err, 'Gagal menyimpan jawaban ke server.') ?? 'Gagal menyimpan.',
+        severity: 'warning',
+        text: 'Koneksi internet terputus. Jawaban Anda tetap tersimpan lokal dan akan disinkronkan otomatis saat sinyal kembali.',
       });
-      // If expired on server, refresh attempt to trigger redirect to result
-      queryClient.invalidateQueries({ queryKey: ['attempt', attemptIdNumber] });
-    },
-  });
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [flushPendingQueue]);
+
+  // Periodic background retry when online with pending responses
+  const pendingCount = Object.keys(pendingQueue).length;
+  useEffect(() => {
+    if (!isOnline || pendingCount === 0) return;
+
+    const initialRetry = window.setTimeout(() => {
+      void flushPendingQueue(false);
+    }, 2000);
+    const intervalId = window.setInterval(() => {
+      void flushPendingQueue(false);
+    }, 15000);
+
+    return () => {
+      window.clearTimeout(initialRetry);
+      window.clearInterval(intervalId);
+    };
+  }, [flushPendingQueue, isOnline, pendingCount]);
+
+  // Warn before closing tab if unsynced answers exist
+  useEffect(() => {
+    if (pendingCount === 0) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [pendingCount]);
 
   const submitMutation = useMutation({
     mutationFn: () => submitAttempt(attemptIdNumber),
     onSuccess: () => {
+      clearPendingResponses(attemptIdNumber);
+      setPendingQueue({});
       queryClient.invalidateQueries({ queryKey: ['attempt', attemptIdNumber] });
       queryClient.invalidateQueries({ queryKey: ['attempt-result', attemptIdNumber] });
       navigate(`/attempts/${attemptIdNumber}/result`, { replace: true });
@@ -176,14 +309,37 @@ export default function ExamAttemptPage() {
     },
   });
 
-  const handleSubmitExam = useCallback(() => {
+  const handleSubmitExam = useCallback(async () => {
     if (submitMutation.isPending) return;
+
+    // Flush any debounced text answers immediately before final submission
+    const pendingTextEntries = Object.entries(textTimersRef.current);
+    for (const [idStr, timerId] of pendingTextEntries) {
+      window.clearTimeout(timerId);
+      const qId = Number(idStr);
+      delete textTimersRef.current[qId];
+      const buffered = pendingTextPayloadsRef.current[qId];
+      if (buffered) {
+        delete pendingTextPayloadsRef.current[qId];
+        enqueuePendingResponse(attemptIdNumber, buffered);
+      }
+    }
+
+    const synced = await flushPendingQueue(false);
+    if (!synced) {
+      setSnackbarMessage({
+        severity: 'error',
+        text: 'Masih ada jawaban yang belum tersinkron ke server. Pastikan koneksi internet aktif lalu coba kumpulkan kembali.',
+      });
+      return;
+    }
+
     submitMutation.mutate();
-  }, [submitMutation]);
+  }, [attemptIdNumber, flushPendingQueue, submitMutation]);
 
   const handleSingleChoiceChange = (questionId: number, optionId: number) => {
     setAnswer(questionId, optionId);
-    saveMutation.mutate({ item_id: questionId, selected_option_id: optionId });
+    void persistSingleResponse({ item_id: questionId, selected_option_id: optionId });
   };
 
   const handleMultiChoiceToggle = (questionId: number, optionId: number) => {
@@ -192,20 +348,24 @@ export default function ExamAttemptPage() {
       ? current.filter((id) => id !== optionId)
       : [...current, optionId];
     setMultiAnswer(questionId, next);
-    saveMutation.mutate({ item_id: questionId, selected_option_ids: next });
+    void persistSingleResponse({ item_id: questionId, selected_option_ids: next });
   };
 
   const handleTextChange = useCallback(
     (questionId: number, text: string) => {
       setTextAnswer(questionId, text);
+      const payload: SaveAttemptResponsePayload = { item_id: questionId, answer_text: text };
+      pendingTextPayloadsRef.current[questionId] = payload;
       if (textTimersRef.current[questionId]) {
         window.clearTimeout(textTimersRef.current[questionId]);
       }
       textTimersRef.current[questionId] = window.setTimeout(() => {
-        saveMutation.mutate({ item_id: questionId, answer_text: text });
+        delete textTimersRef.current[questionId];
+        delete pendingTextPayloadsRef.current[questionId];
+        void persistSingleResponse(payload);
       }, 600);
     },
-    [saveMutation, setTextAnswer],
+    [persistSingleResponse, setTextAnswer],
   );
 
   const totalQuestions = questions?.length ?? 0;
@@ -402,7 +562,9 @@ export default function ExamAttemptPage() {
           sx={{
             px: { xs: 1.5, md: 3 },
             py: 0.75,
-            bgcolor: '#dce9ff',
+            bgcolor: !isOnline ? '#fef2f2' : pendingCount > 0 ? '#fffbeb' : '#dce9ff',
+            borderBottom: !isOnline || pendingCount > 0 ? '1px solid' : 'none',
+            borderColor: !isOnline ? '#fecaca' : '#fde68a',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -411,14 +573,49 @@ export default function ExamAttemptPage() {
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            <ShieldOutlinedIcon sx={{ fontSize: 18, color: '#0037b0' }} />
-            <Typography variant="caption" sx={{ fontWeight: 600 }}>
-              Sesi ujian terverifikasi (Snapshot Revision #{attempt.assessment_revision}). Jawaban otomatis tersimpan ke server.
+            {!isOnline ? (
+              <CloudOffOutlinedIcon sx={{ fontSize: 18, color: '#b91c1c' }} />
+            ) : (
+              <ShieldOutlinedIcon sx={{ fontSize: 18, color: pendingCount > 0 ? '#9a4200' : '#0037b0' }} />
+            )}
+            <Typography
+              variant="caption"
+              sx={{
+                fontWeight: 600,
+                color: !isOnline ? '#991b1b' : pendingCount > 0 ? '#92400e' : 'inherit',
+              }}
+            >
+              {!isOnline
+                ? `Mode Offline — ${pendingCount} jawaban tersimpan aman di perangkat dan akan disinkronkan otomatis saat sinyal kembali.`
+                : pendingCount > 0
+                  ? `${pendingCount} jawaban tersimpan lokal menunggu sinkronisasi ke server.`
+                  : `Sesi ujian terverifikasi (Snapshot Revision #${attempt.assessment_revision}). Jawaban otomatis tersimpan ke server.`}
             </Typography>
           </Box>
-          <Typography variant="caption" color="text.secondary">
-            {isAnySaving ? 'Menyimpan ke server...' : 'Semua perubahan tersinkron'}
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            {pendingCount > 0 && isOnline && (
+              <Button
+                size="small"
+                variant="outlined"
+                color="warning"
+                disabled={isFlushingQueue}
+                startIcon={<SyncOutlinedIcon sx={{ fontSize: 16 }} />}
+                onClick={() => void flushPendingQueue(true)}
+                sx={{ py: 0.25, fontSize: '0.72rem' }}
+              >
+                {isFlushingQueue ? 'Menyinkronkan...' : 'Sinkronkan Sekarang'}
+              </Button>
+            )}
+            <Typography variant="caption" color="text.secondary">
+              {!isOnline
+                ? 'Offline (tersimpan lokal)'
+                : isAnySaving || isFlushingQueue
+                  ? 'Menyimpan ke server...'
+                  : pendingCount > 0
+                    ? `${pendingCount} antre sinkronisasi`
+                    : 'Semua perubahan tersinkron'}
+            </Typography>
+          </Box>
         </Box>
 
         <Box
@@ -518,6 +715,7 @@ export default function ExamAttemptPage() {
                 const answerValue = answers[question.id];
                 const isAnswered = hasAnswerValue(answerValue);
                 const isSaving = savingItemIds[question.id] === true;
+                const isPendingLocal = Boolean(pendingQueue[question.id]);
 
                 return (
                   <Card
@@ -600,6 +798,8 @@ export default function ExamAttemptPage() {
                         >
                           {isSaving ? (
                             <CloudSyncOutlinedIcon sx={{ fontSize: 16, color: '#9a4200' }} />
+                          ) : isPendingLocal ? (
+                            <CloudOffOutlinedIcon sx={{ fontSize: 16, color: '#b45309' }} />
                           ) : (
                             <CloudDoneOutlinedIcon
                               sx={{ fontSize: 16, color: isAnswered ? '#0037b0' : '#747686' }}
@@ -607,9 +807,11 @@ export default function ExamAttemptPage() {
                           )}
                           {isSaving
                             ? 'Menyimpan...'
-                            : isAnswered
-                              ? 'Tersimpan di server'
-                              : 'Belum dijawab'}
+                            : isPendingLocal
+                              ? 'Tersimpan lokal (antre)'
+                              : isAnswered
+                                ? 'Tersimpan di server'
+                                : 'Belum dijawab'}
                         </Typography>
                       </Box>
                     </Box>
@@ -629,38 +831,40 @@ export default function ExamAttemptPage() {
                           {question.stimulus.title}
                         </Typography>
                         {question.stimulus.content && (
-                          <Typography variant="body2" sx={{ whiteSpace: 'pre-line', lineHeight: 1.65 }}>
-                            {question.stimulus.content}
-                          </Typography>
+                          <MathText
+                            text={question.stimulus.content}
+                            sx={{ fontSize: '0.875rem', lineHeight: 1.65 }}
+                          />
                         )}
                         {question.stimulus.media_url && (
                           <Box
                             component="img"
                             src={question.stimulus.media_url}
                             alt={question.stimulus.title}
+                            loading="lazy"
+                            decoding="async"
                             sx={{ mt: 1.5, maxWidth: '100%', maxHeight: 320, borderRadius: 2 }}
                           />
                         )}
                       </Paper>
                     )}
 
-                    <Typography
+                    <MathText
+                      text={question.question_text}
                       sx={{
                         fontSize: scale.question,
                         lineHeight: 1.7,
-                        whiteSpace: 'pre-line',
-                        overflowWrap: 'anywhere',
                         mb: 2,
                       }}
-                    >
-                      {question.question_text}
-                    </Typography>
+                    />
 
                     {question.media_url && (
                       <Box
                         component="img"
                         src={question.media_url}
                         alt={`Gambar soal ${question.order}`}
+                        loading="lazy"
+                        decoding="async"
                         sx={{ mb: 2, maxWidth: '100%', maxHeight: 340, borderRadius: 2 }}
                       />
                     )}
@@ -747,10 +951,20 @@ export default function ExamAttemptPage() {
                       width: 8,
                       height: 8,
                       borderRadius: '50%',
-                      background: isAnySaving ? '#9a4200' : '#0037b0',
+                      background: !isOnline
+                        ? '#b91c1c'
+                        : isAnySaving || isFlushingQueue || pendingCount > 0
+                          ? '#9a4200'
+                          : '#0037b0',
                     }}
                   />
-                  {isAnySaving ? 'Menyinkronkan jawaban...' : 'Jawaban tersimpan otomatis di server'}
+                  {!isOnline
+                    ? `Offline (${pendingCount} tersimpan lokal)`
+                    : isAnySaving || isFlushingQueue
+                      ? 'Menyinkronkan jawaban...'
+                      : pendingCount > 0
+                        ? `${pendingCount} jawaban menunggu sinkronisasi`
+                        : 'Jawaban tersimpan otomatis di server'}
                 </Typography>
               </Paper>
             </Box>
@@ -825,12 +1039,19 @@ export default function ExamAttemptPage() {
                   </Box>
                   <Chip
                     size="small"
-                    label="Aman"
-                    sx={{ bgcolor: 'rgba(220,225,255,.16)', color: '#b7c4ff' }}
+                    label={!isOnline ? 'Offline' : pendingCount > 0 ? 'Sinkron...' : 'Aman'}
+                    sx={{
+                      bgcolor: !isOnline
+                        ? 'rgba(239,68,68,.28)'
+                        : pendingCount > 0
+                          ? 'rgba(245,158,11,.28)'
+                          : 'rgba(220,225,255,.16)',
+                      color: !isOnline ? '#fecaca' : pendingCount > 0 ? '#fde68a' : '#b7c4ff',
+                    }}
                   />
                 </Box>
                 <Typography variant="body2" sx={{ color: 'rgba(234,241,255,.78)', lineHeight: 1.6 }}>
-                  Jawaban dikirim otomatis ke backend dan tetap aman meski halaman dimuat ulang.
+                  Jawaban dikirim otomatis ke backend dan dicadangkan lokal saat sinyal terganggu agar tidak hilang meski halaman dimuat ulang.
                 </Typography>
               </Paper>
 
@@ -938,7 +1159,8 @@ function QuestionInput({
                   >
                     {optionLetter(option.order)}
                   </Box>
-                  <Typography
+                  <MathText
+                    text={option.option_text}
                     sx={{
                       flex: 1,
                       fontSize: optionFontSize,
@@ -946,9 +1168,7 @@ function QuestionInput({
                       pt: 0.25,
                       fontWeight: isSelected ? 600 : 400,
                     }}
-                  >
-                    {option.option_text}
-                  </Typography>
+                  />
                 </Box>
               }
               sx={{
@@ -1000,19 +1220,17 @@ function QuestionInput({
                 >
                   {optionLetter(option.order)}
                 </Box>
-                <Typography
+                <MathText
+                  text={option.option_text}
                   sx={{
                     flex: 1,
                     minWidth: 0,
                     fontSize: optionFontSize,
                     lineHeight: 1.5,
-                    overflowWrap: 'anywhere',
                     pt: 0.25,
                     fontWeight: isSelected ? 600 : 400,
                   }}
-                >
-                  {option.option_text}
-                </Typography>
+                />
                 {isSelected && (
                   <CheckCircleOutlinedIcon sx={{ color: '#0037b0', mt: 0.25, flexShrink: 0 }} />
                 )}

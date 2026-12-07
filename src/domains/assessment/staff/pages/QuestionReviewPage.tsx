@@ -23,6 +23,7 @@ import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import LoadingState from '@/components/ui/LoadingState';
+import MathText from '@/components/ui/MathText';
 import PageHeader from '@/components/ui/PageHeader';
 import { getApiErrorMessage } from '@/core/api/apiError';
 import { AUTHOR_ROLES, REVIEWER_ROLES } from '@/core/auth/auth.types';
@@ -406,9 +407,7 @@ export default function QuestionReviewPage() {
                 </Stack>
               </Stack>
 
-              <Typography sx={{ whiteSpace: 'pre-line', lineHeight: 1.7 }}>
-                {detail.question_text}
-              </Typography>
+              <MathText text={detail.question_text} sx={{ lineHeight: 1.7 }} />
 
               <Stack spacing={1}>
                 {detail.options.map((opt) => (
@@ -423,11 +422,13 @@ export default function QuestionReviewPage() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
+                      gap: 1,
                     }}
                   >
-                    <Typography variant="body2">
-                      <strong>{String.fromCharCode(64 + opt.order)}.</strong> {opt.option_text}
-                    </Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, fontSize: '0.875rem' }}>
+                      <strong>{String.fromCharCode(64 + opt.order)}.</strong>
+                      <MathText text={opt.option_text} component="span" />
+                    </Box>
                     {opt.is_correct && <CheckCircleOutlinedIcon color="success" fontSize="small" />}
                   </Box>
                 ))}
@@ -435,7 +436,8 @@ export default function QuestionReviewPage() {
 
               {detail.explanation && (
                 <Alert severity="info">
-                  <strong>Pembahasan:</strong> {detail.explanation}
+                  <strong>Pembahasan:</strong>{' '}
+                  <MathText text={detail.explanation} component="span" />
                 </Alert>
               )}
 

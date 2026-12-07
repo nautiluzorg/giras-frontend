@@ -45,13 +45,13 @@ import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
 
 import { Link } from 'react-router-dom';
 
-import sdBelajarKelompok from '@/assets/carousel/sd-belajar-kelompok.jpg';
-import smpKelas from '@/assets/carousel/smp-kelas.jpg';
-import smaUjian from '@/assets/carousel/sma-ujian.jpg';
-import mahasiswaLab from '@/assets/carousel/mahasiswa-lab.jpg';
-import cpnsPembekalan from '@/assets/carousel/cpns-pembekalan.jpg';
-import kedinasanBimbel from '@/assets/carousel/kedinasan-bimbel.jpg';
-import instansiLan from '@/assets/carousel/instansi-lan.jpg';
+import sdBelajarKelompok from '@/assets/carousel/sd-belajar-kelompok.webp';
+import smpKelas from '@/assets/carousel/smp-kelas.webp';
+import smaUjian from '@/assets/carousel/sma-ujian.webp';
+import mahasiswaLab from '@/assets/carousel/mahasiswa-lab.webp';
+import cpnsPembekalan from '@/assets/carousel/cpns-pembekalan.webp';
+import kedinasanBimbel from '@/assets/carousel/kedinasan-bimbel.webp';
+import instansiLan from '@/assets/carousel/instansi-lan.webp';
 
 const fontFamily = '"Plus Jakarta Sans", Inter, Roboto, Arial, sans-serif';
 const blue = '#2563eb';

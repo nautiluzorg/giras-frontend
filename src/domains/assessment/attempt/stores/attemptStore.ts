@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 
-import type { AttemptQuestionSnapshot } from '../types/attempt.types';
+import type {
+  AttemptQuestionSnapshot,
+  SaveAttemptResponsePayload,
+} from '../types/attempt.types';
 
 export interface LocalAnswerValue {
   selectedOptionId?: number | null;
@@ -27,7 +30,10 @@ interface AttemptState {
   goToQuestion: (questionIndex: number) => void;
   setQuestionsPerPage: (count: number) => void;
   resetAttempt: () => void;
-  hydrateAnswers: (questions: AttemptQuestionSnapshot[]) => void;
+  hydrateAnswers: (
+    questions: AttemptQuestionSnapshot[],
+    pendingOverrides?: Record<number, SaveAttemptResponsePayload>,
+  ) => void;
   nextPage: (totalQuestions: number) => void;
   previousPage: () => void;
   nextQuestion: (totalQuestions: number) => void;
@@ -82,7 +88,7 @@ export const useAttemptStore = create<AttemptState>((set, get) => ({
       markedForReview: {},
     }),
 
-  hydrateAnswers: (questions) =>
+  hydrateAnswers: (questions, pendingOverrides) =>
     set(() => {
       const nextAnswers: Record<number, LocalAnswerValue> = {};
       for (const q of questions) {
@@ -91,6 +97,15 @@ export const useAttemptStore = create<AttemptState>((set, get) => ({
             selectedOptionId: q.saved_response.selected_option_id,
             selectedOptionIds: q.saved_response.selected_option_ids ?? [],
             answerText: q.saved_response.answer_text ?? '',
+          };
+        }
+      }
+      if (pendingOverrides) {
+        for (const payload of Object.values(pendingOverrides)) {
+          nextAnswers[payload.item_id] = {
+            selectedOptionId: payload.selected_option_id ?? null,
+            selectedOptionIds: payload.selected_option_ids ?? [],
+            answerText: payload.answer_text ?? '',
           };
         }
       }

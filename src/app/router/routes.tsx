@@ -1,134 +1,170 @@
+import { lazy, Suspense, type ReactElement } from 'react';
+
+import { Box, CircularProgress, Typography } from '@mui/material';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 
-import DashboardPage from '@/app/pages/DashboardPage';
-import ForgotPasswordPage from '@/app/pages/ForgotPasswordPage';
-import LandingPage from '@/app/pages/LandingPage';
-import LoginPage from '@/app/pages/LoginPage';
-import PrivacyPolicyPage from '@/app/pages/PrivacyPolicyPage';
-import ProductCatalogPage from '@/app/pages/ProductCatalogPage';
-import ProfilePage from '@/app/pages/ProfilePage';
-import RegisterPage from '@/app/pages/RegisterPage';
-import ResetPasswordPage from '@/app/pages/ResetPasswordPage';
-import VerifyEmailPage from '@/app/pages/VerifyEmailPage';
 import { ProtectedRoute, RoleRoute } from '@/core/auth/AuthGuard';
 import {
   AUTHOR_ROLES,
   INTERNAL_STAFF_ROLES,
   PARTICIPANT_ROLES,
 } from '@/core/auth/auth.types';
-import AttemptHistoryPage from '@/domains/assessment/attempt/pages/AttemptHistoryPage';
-import AttemptResultPage from '@/domains/assessment/attempt/pages/AttemptResultPage';
-import ExamAttemptPage from '@/domains/assessment/attempt/pages/ExamAttemptPage';
-import ExamDetailPage from '@/domains/assessment/exam/pages/ExamDetailPage';
-import ExamListPage from '@/domains/assessment/exam/pages/ExamListPage';
-import AIGenerationPage from '@/domains/assessment/staff/pages/AIGenerationPage';
-import ExamManagementPage from '@/domains/assessment/staff/pages/ExamManagementPage';
-import QuestionReviewPage from '@/domains/assessment/staff/pages/QuestionReviewPage';
-import AppLayout from '@/layouts/AppLayout';
+
+const AppLayout = lazy(() => import('@/layouts/AppLayout'));
+const LandingPage = lazy(() => import('@/app/pages/LandingPage'));
+const ProductCatalogPage = lazy(() => import('@/app/pages/ProductCatalogPage'));
+const LoginPage = lazy(() => import('@/app/pages/LoginPage'));
+const RegisterPage = lazy(() => import('@/app/pages/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('@/app/pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('@/app/pages/ResetPasswordPage'));
+const VerifyEmailPage = lazy(() => import('@/app/pages/VerifyEmailPage'));
+const PrivacyPolicyPage = lazy(() => import('@/app/pages/PrivacyPolicyPage'));
+const DashboardPage = lazy(() => import('@/app/pages/DashboardPage'));
+const ProfilePage = lazy(() => import('@/app/pages/ProfilePage'));
+const ExamListPage = lazy(() => import('@/domains/assessment/exam/pages/ExamListPage'));
+const ExamDetailPage = lazy(() => import('@/domains/assessment/exam/pages/ExamDetailPage'));
+const AttemptHistoryPage = lazy(
+  () => import('@/domains/assessment/attempt/pages/AttemptHistoryPage'),
+);
+const ExamAttemptPage = lazy(() => import('@/domains/assessment/attempt/pages/ExamAttemptPage'));
+const AttemptResultPage = lazy(
+  () => import('@/domains/assessment/attempt/pages/AttemptResultPage'),
+);
+const AIGenerationPage = lazy(() => import('@/domains/assessment/staff/pages/AIGenerationPage'));
+const QuestionReviewPage = lazy(
+  () => import('@/domains/assessment/staff/pages/QuestionReviewPage'),
+);
+const ExamManagementPage = lazy(
+  () => import('@/domains/assessment/staff/pages/ExamManagementPage'),
+);
+
+function RouteFallback() {
+  return (
+    <Box
+      sx={{
+        minHeight: '60vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 1.5,
+      }}
+    >
+      <CircularProgress size={32} />
+      <Typography variant="body2" color="text.secondary">
+        Memuat halaman...
+      </Typography>
+    </Box>
+  );
+}
+
+function withSuspense(element: ReactElement): ReactElement {
+  return <Suspense fallback={<RouteFallback />}>{element}</Suspense>;
+}
 
 const router = createBrowserRouter([
   {
     path: '/',
-    element: <LandingPage />,
+    element: withSuspense(<LandingPage />),
   },
   {
     path: '/packages',
-    element: <ProductCatalogPage />,
+    element: withSuspense(<ProductCatalogPage />),
   },
   {
     path: '/login',
-    element: <LoginPage />,
+    element: withSuspense(<LoginPage />),
   },
   {
     path: '/register',
-    element: <RegisterPage />,
+    element: withSuspense(<RegisterPage />),
   },
   {
     path: '/forgot-password',
-    element: <ForgotPasswordPage />,
+    element: withSuspense(<ForgotPasswordPage />),
   },
   {
     path: '/reset-password',
-    element: <ResetPasswordPage />,
+    element: withSuspense(<ResetPasswordPage />),
   },
   {
     path: '/verify-email',
-    element: <VerifyEmailPage />,
+    element: withSuspense(<VerifyEmailPage />),
   },
   {
     path: '/privacy',
-    element: <PrivacyPolicyPage />,
+    element: withSuspense(<PrivacyPolicyPage />),
   },
   {
     element: <ProtectedRoute />,
     children: [
       {
-        element: <AppLayout />,
+        element: withSuspense(<AppLayout />),
         children: [
           {
             path: 'app',
-            element: <DashboardPage />,
+            element: withSuspense(<DashboardPage />),
           },
           {
             path: 'profile',
-            element: <ProfilePage />,
+            element: withSuspense(<ProfilePage />),
           },
           {
             path: 'exams',
-            element: <ExamListPage />,
+            element: withSuspense(<ExamListPage />),
           },
           {
             path: 'exams/:id',
-            element: <ExamDetailPage />,
+            element: withSuspense(<ExamDetailPage />),
           },
           {
             path: 'attempts/history',
-            element: (
+            element: withSuspense(
               <RoleRoute allowedRoles={PARTICIPANT_ROLES}>
                 <AttemptHistoryPage />
-              </RoleRoute>
+              </RoleRoute>,
             ),
           },
           {
             path: 'staff/ai-generation',
-            element: (
+            element: withSuspense(
               <RoleRoute allowedRoles={AUTHOR_ROLES}>
                 <AIGenerationPage />
-              </RoleRoute>
+              </RoleRoute>,
             ),
           },
           {
             path: 'staff/questions',
-            element: (
+            element: withSuspense(
               <RoleRoute allowedRoles={INTERNAL_STAFF_ROLES}>
                 <QuestionReviewPage />
-              </RoleRoute>
+              </RoleRoute>,
             ),
           },
           {
             path: 'staff/exams',
-            element: (
+            element: withSuspense(
               <RoleRoute allowedRoles={INTERNAL_STAFF_ROLES}>
                 <ExamManagementPage />
-              </RoleRoute>
+              </RoleRoute>,
             ),
           },
         ],
       },
       {
         path: '/attempts/:attemptId',
-        element: (
+        element: withSuspense(
           <RoleRoute allowedRoles={PARTICIPANT_ROLES}>
             <ExamAttemptPage />
-          </RoleRoute>
+          </RoleRoute>,
         ),
       },
       {
         path: '/attempts/:attemptId/result',
-        element: (
+        element: withSuspense(
           <RoleRoute allowedRoles={PARTICIPANT_ROLES}>
             <AttemptResultPage />
-          </RoleRoute>
+          </RoleRoute>,
         ),
       },
     ],
