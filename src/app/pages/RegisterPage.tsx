@@ -9,7 +9,6 @@ import {
   FormControlLabel,
   IconButton,
   InputAdornment,
-  MenuItem,
   TextField,
   Typography,
 } from '@mui/material';
@@ -24,20 +23,9 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { usePageMeta } from '@/components/ui/usePageMeta';
 import { getApiErrorMessage } from '@/core/api/apiError';
 import { registerParticipant } from '@/core/auth/authApi';
-import type { TargetAssessment } from '@/core/auth/auth.types';
 import { useAuthStore } from '@/core/auth/authStore';
 
 import AuthLayout from './AuthLayout';
-
-const TARGET_OPTIONS: { value: TargetAssessment; label: string }[] = [
-  { value: 'CPNS', label: 'Persiapan CPNS (SKD & SKB)' },
-  { value: 'UTBK', label: 'UTBK-SNBT Masuk PTN' },
-  { value: 'KEDINASAN', label: 'Sekolah Kedinasan (STAN, IPDN, STIS, dll.)' },
-  { value: 'SMA', label: 'Pelajar SMA / SMK / MA' },
-  { value: 'SMP', label: 'Pelajar SMP / MTs' },
-  { value: 'SD', label: 'Pelajar SD / MI' },
-  { value: 'GENERAL', label: 'Umum / Institusi' },
-];
 
 export default function RegisterPage() {
   usePageMeta({
@@ -51,7 +39,6 @@ export default function RegisterPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [targetAssessment, setTargetAssessment] = useState<TargetAssessment>('CPNS');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [agree, setAgree] = useState(false);
@@ -95,7 +82,6 @@ export default function RegisterPage() {
         full_name: fullName.trim(),
         email: email.trim(),
         phone_number: phoneNumber.trim(),
-        target_assessment: targetAssessment,
         password,
         privacy_consent: agree,
       });
@@ -134,7 +120,8 @@ export default function RegisterPage() {
         Daftar akun baru
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-        Isi data berikut untuk langsung mengikuti tryout dan memantau perkembangan skor Anda.
+        Satu akun GIRAS berlaku fleksibel untuk seluruh jenjang: SD, SMP, SMA, UTBK-SNBT, Kedinasan,
+        hingga CPNS.
       </Typography>
 
       {error && (
@@ -193,22 +180,6 @@ export default function RegisterPage() {
           disabled={submitting}
           sx={{ mt: 2 }}
         />
-        <TextField
-          fullWidth
-          required
-          select
-          label="Target ujian utama"
-          value={targetAssessment}
-          onChange={(event) => setTargetAssessment(event.target.value as TargetAssessment)}
-          disabled={submitting}
-          sx={{ mt: 2 }}
-        >
-          {TARGET_OPTIONS.map((option) => (
-            <MenuItem key={option.value} value={option.value}>
-              {option.label}
-            </MenuItem>
-          ))}
-        </TextField>
         <TextField
           fullWidth
           required

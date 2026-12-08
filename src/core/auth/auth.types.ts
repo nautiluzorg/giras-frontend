@@ -42,7 +42,7 @@ export interface RegisterPayload {
   username?: string;
   password: string;
   phone_number?: string;
-  target_assessment: TargetAssessment;
+  target_assessment?: TargetAssessment;
   province?: string;
   city?: string;
   institution_name?: string;

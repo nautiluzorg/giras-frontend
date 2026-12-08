@@ -54,7 +54,11 @@ export default function DashboardPage() {
 function HeroBanner() {
   const user = useAuthStore((state) => state.user);
   const displayName = user?.profile?.full_name?.trim() || user?.username || 'Pejuang GIRAS';
-  const targetLabel = user?.profile?.target_assessment || 'SKD CPNS / UTBK-SNBT / Kedinasan';
+  const targetCode = user?.profile?.target_assessment;
+  const targetLabel =
+    !targetCode || targetCode === 'GENERAL'
+      ? 'Semua Jenjang (SD • SMP • SMA • UTBK • Kedinasan • CPNS)'
+      : targetCode;
 
   return (
     <Box sx={{ position: 'relative', overflow: 'hidden', borderRadius: 4, background: 'linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0284c7 100%)', color: '#ffffff', p: { xs: 3, lg: 4 }, boxShadow: '0 12px 30px rgba(29,78,216,.24)' }}>

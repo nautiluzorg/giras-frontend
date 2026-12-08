@@ -41,13 +41,13 @@ import type { TargetAssessment } from '@/core/auth/auth.types';
 import { useAuthStore } from '@/core/auth/authStore';
 
 const TARGET_OPTIONS: { value: TargetAssessment; label: string }[] = [
-  { value: 'CPNS', label: 'Persiapan CPNS (SKD & SKB)' },
+  { value: 'GENERAL', label: 'Semua Jenjang / Fleksibel' },
+  { value: 'SD', label: 'Pelajar SD / MI' },
+  { value: 'SMP', label: 'Pelajar SMP / MTs' },
+  { value: 'SMA', label: 'Pelajar SMA / SMK / MA' },
   { value: 'UTBK', label: 'UTBK-SNBT Masuk PTN' },
   { value: 'KEDINASAN', label: 'Sekolah Kedinasan (STAN, IPDN, STIS, dll.)' },
-  { value: 'SMA', label: 'Pelajar SMA / SMK / MA' },
-  { value: 'SMP', label: 'Pelajar SMP / MTs' },
-  { value: 'SD', label: 'Pelajar SD / MI' },
-  { value: 'GENERAL', label: 'Umum / Institusi' },
+  { value: 'CPNS', label: 'Persiapan CPNS (SKD & SKB)' },
 ];
 
 export default function ProfilePage() {
@@ -356,7 +356,8 @@ function ProfilePageContent() {
                     <TextField
                       fullWidth
                       select
-                      label="Target asesmen utama"
+                      label="Fokus belajar saat ini (Opsional)"
+                      helperText="Hanya untuk rekomendasi latihan — bisa diubah kapan saja sesuai jenjang."
                       value={targetAssessment}
                       onChange={(event) =>
                         setTargetAssessment(event.target.value as TargetAssessment)
