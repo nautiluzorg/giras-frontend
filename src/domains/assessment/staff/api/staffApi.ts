@@ -15,6 +15,30 @@ export type Difficulty = 'VERY_EASY' | 'EASY' | 'MEDIUM' | 'HARD' | 'VERY_HARD';
 
 export type ReviewDecision = 'COMMENTED' | 'REVISION_REQUIRED' | 'APPROVED' | 'REJECTED';
 
+export type ExamProfile =
+  | ''
+  | 'CPNS_TWK'
+  | 'CPNS_TIU'
+  | 'CPNS_TKP'
+  | 'UTBK_SNBT'
+  | 'KEDINASAN'
+  | 'SEKOLAH_SD'
+  | 'SEKOLAH_SMP'
+  | 'SEKOLAH_SMA';
+
+export interface QuestionMetadataItem {
+  id: number;
+  code: string;
+  name: string;
+}
+
+export interface QuestionMetadataResponse {
+  categories: QuestionMetadataItem[];
+  question_banks: QuestionMetadataItem[];
+  ai_configured: boolean;
+  ai_model: string;
+}
+
 export interface AIGenerationCandidate {
   id: number;
   candidate_number: number;
@@ -24,7 +48,13 @@ export interface AIGenerationCandidate {
     question_type?: string;
     difficulty?: string;
     explanation?: string;
-    options?: { option_text: string; order: number; is_correct: boolean }[];
+    expected_answer_text?: string;
+    options?: {
+      option_text: string;
+      order: number;
+      is_correct: boolean;
+      option_score?: number | null;
+    }[];
   };
   validation_errors: string[];
   question_version: number | null;
@@ -52,6 +82,12 @@ export interface AIGenerationPayload {
   question_type: QuestionType;
   difficulty: Difficulty;
   language: string;
+  option_count?: number;
+  weighted_scoring?: boolean;
+  use_katex?: boolean;
+  exam_profile?: ExamProfile;
+  category_id?: number | null;
+  question_bank_id?: number | null;
   competency?: string;
   learning_objective?: string;
   additional_instruction?: string;
@@ -143,6 +179,11 @@ export interface CTTAnalysisRun {
     selection_count: number;
     selection_rate: string | null;
   }[];
+}
+
+export async function getQuestionMetadata(): Promise<QuestionMetadataResponse> {
+  const res = await api.get<QuestionMetadataResponse>('/questions/metadata/');
+  return res.data;
 }
 
 export async function createAIGeneration(payload: AIGenerationPayload): Promise<AIGenerationRun> {
