@@ -5,6 +5,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 
 import { ProtectedRoute, RoleRoute } from '@/core/auth/AuthGuard';
 import {
+  ADMIN_ROLES,
   AUTHOR_ROLES,
   INTERNAL_STAFF_ROLES,
   PARTICIPANT_ROLES,
@@ -37,6 +38,8 @@ const QuestionReviewPage = lazy(
 const ExamManagementPage = lazy(
   () => import('@/domains/assessment/staff/pages/ExamManagementPage'),
 );
+const OrdersPage = lazy(() => import('@/domains/billing/pages/OrdersPage'));
+const AdminOrdersPage = lazy(() => import('@/domains/billing/pages/AdminOrdersPage'));
 
 function RouteFallback() {
   return (
@@ -110,6 +113,10 @@ const router = createBrowserRouter([
             element: withSuspense(<ProfilePage />),
           },
           {
+            path: 'orders',
+            element: withSuspense(<OrdersPage />),
+          },
+          {
             path: 'exams',
             element: withSuspense(<ExamListPage />),
           },
@@ -146,6 +153,14 @@ const router = createBrowserRouter([
             element: withSuspense(
               <RoleRoute allowedRoles={INTERNAL_STAFF_ROLES}>
                 <ExamManagementPage />
+              </RoleRoute>,
+            ),
+          },
+          {
+            path: 'staff/orders',
+            element: withSuspense(
+              <RoleRoute allowedRoles={ADMIN_ROLES}>
+                <AdminOrdersPage />
               </RoleRoute>,
             ),
           },

@@ -15,7 +15,10 @@ import AnalyticsOutlinedIcon from '@mui/icons-material/AnalyticsOutlined';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
+import LocalMallOutlinedIcon from '@mui/icons-material/LocalMallOutlined';
+import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import QuizOutlinedIcon from '@mui/icons-material/QuizOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import SpaceDashboardOutlinedIcon from '@mui/icons-material/SpaceDashboardOutlined';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
@@ -24,6 +27,7 @@ import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
 import { NavLink } from 'react-router-dom';
 
 import {
+  ADMIN_ROLES,
   AUTHOR_ROLES,
   INTERNAL_STAFF_ROLES,
 } from '@/core/auth/auth.types';
@@ -46,6 +50,8 @@ interface NavItem {
 const participantNavItems: NavItem[] = [
   { label: 'Beranda', icon: <SpaceDashboardOutlinedIcon />, to: '/app', end: true },
   { label: 'Jadwal & Ujian Aktif', icon: <TimerOutlinedIcon />, to: '/exams' },
+  { label: 'Katalog Paket & Voucher', icon: <LocalMallOutlinedIcon />, to: '/packages' },
+  { label: 'Pesanan Saya', icon: <ReceiptLongOutlinedIcon />, to: '/orders' },
   { label: 'Riwayat & Hasil Skor', icon: <FactCheckOutlinedIcon />, to: '/attempts/history' },
   { label: 'Pengaturan Profil', icon: <SettingsOutlinedIcon />, to: '/profile' },
 ];
@@ -54,6 +60,7 @@ function SidebarContent({ onMobileClose }: { onMobileClose: () => void }) {
   const user = useAuthStore((state) => state.user);
   const canAuthor = userHasAnyRole(user, AUTHOR_ROLES);
   const isStaff = userHasAnyRole(user, INTERNAL_STAFF_ROLES);
+  const isAdmin = userHasAnyRole(user, ADMIN_ROLES);
 
   const primaryRole = user?.roles?.[0] ?? 'User';
 
@@ -78,6 +85,13 @@ function SidebarContent({ onMobileClose }: { onMobileClose: () => void }) {
         to: '/staff/exams',
       },
     );
+  }
+  if (isAdmin) {
+    staffNavItems.push({
+      label: 'Verifikasi Pembayaran',
+      icon: <PaymentsOutlinedIcon />,
+      to: '/staff/orders',
+    });
   }
 
   return (
