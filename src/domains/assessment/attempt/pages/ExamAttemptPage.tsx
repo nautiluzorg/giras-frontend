@@ -6,29 +6,20 @@ import {
   Box,
   Button,
   ButtonBase,
-  Card,
-  Checkbox,
   Chip,
   FormControl,
-  FormControlLabel,
   IconButton,
   MenuItem,
   Paper,
-  Radio,
-  RadioGroup,
   Select,
   Snackbar,
-  TextField,
   Typography,
   type SelectChangeEvent,
 } from '@mui/material';
 
 import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined';
 import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
-import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
-import CloudDoneOutlinedIcon from '@mui/icons-material/CloudDoneOutlined';
 import CloudOffOutlinedIcon from '@mui/icons-material/CloudOffOutlined';
-import CloudSyncOutlinedIcon from '@mui/icons-material/CloudSyncOutlined';
 import FormatSizeOutlinedIcon from '@mui/icons-material/FormatSizeOutlined';
 import FullscreenOutlinedIcon from '@mui/icons-material/FullscreenOutlined';
 import GppMaybeOutlinedIcon from '@mui/icons-material/GppMaybeOutlined';
@@ -46,19 +37,19 @@ import VolumeUpOutlinedIcon from '@mui/icons-material/VolumeUpOutlined';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import MathText from '@/components/ui/MathText';
 import { getApiErrorMessage } from '@/core/api/apiError';
 import { useAuthStore } from '@/core/auth/authStore';
 
 import { useExam } from '../../exam/hooks/useExam';
 import { saveAttemptResponse, submitAttempt } from '../api/attemptApi';
+import AttemptQuestionCard from '../components/AttemptQuestionCard';
 import ExamQuestionNavigator from '../components/ExamQuestionNavigator';
 import ExamTimer from '../components/ExamTimer';
 import { useAttempt } from '../hooks/useAttempt';
 import { useAttemptQuestions } from '../hooks/useAttemptQuestions';
 import { useExamProctoring } from '../hooks/useExamProctoring';
 import { hasAnswerValue, useAttemptStore } from '../stores/attemptStore';
-import type { AttemptQuestionSnapshot, SaveAttemptResponsePayload } from '../types/attempt.types';
+import type { SaveAttemptResponsePayload } from '../types/attempt.types';
 import {
   clearPendingResponses,
   enqueuePendingResponse,
@@ -74,8 +65,6 @@ const fontScaleValues: Record<FontScale, { question: string; option: string }> =
   md: { question: '1rem', option: '0.9rem' },
   lg: { question: '1.15rem', option: '1rem' },
 };
-
-const TEXT_QUESTION_TYPES = new Set(['ESSAY', 'SHORT_ANSWER', 'NUMERICAL']);
 
 export default function ExamAttemptPage() {
   const { attemptId } = useParams();
@@ -771,177 +760,23 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
                 </Box>
               </Paper>
 
-              {currentQuestions.map((question) => {
-                const isMarked = markedForReview[question.id] === true;
-                const answerValue = answers[question.id];
-                const isAnswered = hasAnswerValue(answerValue);
-                const isSaving = savingItemIds[question.id] === true;
-                const isPendingLocal = Boolean(pendingQueue[question.id]);
-
-                return (
-                  <Card
-                    key={question.id}
-                    sx={{
-                      p: { xs: 1.5, sm: 2.5 },
-                      borderRadius: 3,
-                      boxShadow: '0 2px 12px rgba(15,23,42,.05)',
-                      userSelect: exam.disable_copy_paste !== false ? 'none' : 'auto',
-                    }}
-                  >
-                    <Box
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 1,
-                        flexWrap: 'wrap',
-                        mb: 1.5,
-                      }}
-                    >
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                        <Box
-                          sx={{
-                            width: 32,
-                            height: 32,
-                            borderRadius: 1.5,
-                            bgcolor: '#0037b0',
-                            color: '#fff',
-                            display: 'grid',
-                            placeItems: 'center',
-                            fontWeight: 800,
-                          }}
-                        >
-                          {String(question.order).padStart(2, '0')}
-                        </Box>
-                        {question.section && (
-                          <Chip
-                            size="small"
-                            label={`${question.section.code} • ${question.section.name}`}
-                            sx={{ bgcolor: '#0037b0', color: '#fff', fontWeight: 700 }}
-                          />
-                        )}
-                        <Chip
-                          size="small"
-                          label={questionTypeLabel(question.question_type)}
-                          sx={{ bgcolor: '#dae2fd', color: '#3f465c', fontWeight: 700 }}
-                        />
-                        <Chip
-                          size="small"
-                          label={`Bobot ${question.weight}`}
-                          variant="outlined"
-                          sx={{ fontWeight: 600 }}
-                        />
-                      </Box>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <FormControlLabel
-                          control={
-                            <Checkbox
-                              checked={isMarked}
-                              onChange={() => toggleMarkForReview(question.id)}
-                              size="small"
-                            />
-                          }
-                          label={
-                            <Typography variant="caption" sx={{ color: '#753000', fontWeight: 800 }}>
-                              Ragu-ragu
-                            </Typography>
-                          }
-                          sx={{
-                            m: 0,
-                            px: 1,
-                            borderRadius: 1.5,
-                            bgcolor: isMarked ? '#ffdbca' : '#f8f9ff',
-                          }}
-                        />
-                        <Typography
-                          variant="caption"
-                          color="text.secondary"
-                          sx={{ display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 0.5 }}
-                        >
-                          {isSaving ? (
-                            <CloudSyncOutlinedIcon sx={{ fontSize: 16, color: '#9a4200' }} />
-                          ) : isPendingLocal ? (
-                            <CloudOffOutlinedIcon sx={{ fontSize: 16, color: '#b45309' }} />
-                          ) : (
-                            <CloudDoneOutlinedIcon
-                              sx={{ fontSize: 16, color: isAnswered ? '#0037b0' : '#747686' }}
-                            />
-                          )}
-                          {isSaving
-                            ? 'Menyimpan...'
-                            : isPendingLocal
-                              ? 'Tersimpan lokal (antre)'
-                              : isAnswered
-                                ? 'Tersimpan di server'
-                                : 'Belum dijawab'}
-                        </Typography>
-                      </Box>
-                    </Box>
-
-                    {question.stimulus && (
-                      <Paper
-                        variant="outlined"
-                        sx={{
-                          p: 2,
-                          mb: 2,
-                          borderRadius: 2,
-                          bgcolor: '#f1f5ff',
-                          borderColor: '#c7d7fe',
-                        }}
-                      >
-                        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0037b0', mb: 0.75 }}>
-                          {question.stimulus.title}
-                        </Typography>
-                        {question.stimulus.content && (
-                          <MathText
-                            text={question.stimulus.content}
-                            sx={{ fontSize: '0.875rem', lineHeight: 1.65 }}
-                          />
-                        )}
-                        {question.stimulus.media_url && (
-                          <Box
-                            component="img"
-                            src={question.stimulus.media_url}
-                            alt={question.stimulus.title}
-                            loading="lazy"
-                            decoding="async"
-                            sx={{ mt: 1.5, maxWidth: '100%', maxHeight: 320, borderRadius: 2 }}
-                          />
-                        )}
-                      </Paper>
-                    )}
-
-                    <MathText
-                      text={question.question_text}
-                      sx={{
-                        fontSize: scale.question,
-                        lineHeight: 1.7,
-                        mb: 2,
-                      }}
-                    />
-
-                    {question.media_url && (
-                      <Box
-                        component="img"
-                        src={question.media_url}
-                        alt={`Gambar soal ${question.order}`}
-                        loading="lazy"
-                        decoding="async"
-                        sx={{ mb: 2, maxWidth: '100%', maxHeight: 340, borderRadius: 2 }}
-                      />
-                    )}
-
-                    <QuestionInput
-                      question={question}
-                      answerValue={answerValue}
-                      optionFontSize={scale.option}
-                      onSingleSelect={(optId) => handleSingleChoiceChange(question.id, optId)}
-                      onMultiToggle={(optId) => handleMultiChoiceToggle(question.id, optId)}
-                      onTextChange={(text) => handleTextChange(question.id, text)}
-                    />
-                  </Card>
-                );
-              })}
+              {currentQuestions.map((question) => (
+                <AttemptQuestionCard
+                  key={question.id}
+                  question={question}
+                  answerValue={answers[question.id]}
+                  isMarked={markedForReview[question.id] === true}
+                  isSaving={savingItemIds[question.id] === true}
+                  isPendingLocal={Boolean(pendingQueue[question.id])}
+                  disableCopyPaste={exam.disable_copy_paste !== false}
+                  questionFontSize={scale.question}
+                  optionFontSize={scale.option}
+                  onToggleMark={toggleMarkForReview}
+                  onSingleSelect={handleSingleChoiceChange}
+                  onMultiToggle={handleMultiChoiceToggle}
+                  onTextChange={handleTextChange}
+                />
+              ))}
 
               <Paper
                 component="footer"
@@ -1147,197 +982,6 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
       </Snackbar>
     </Box>
   );
-}
-
-function QuestionInput({
-  question,
-  answerValue,
-  optionFontSize,
-  onSingleSelect,
-  onMultiToggle,
-  onTextChange,
-}: {
-  question: AttemptQuestionSnapshot;
-  answerValue?: {
-    selectedOptionId?: number | null;
-    selectedOptionIds?: number[];
-    answerText?: string;
-  };
-  optionFontSize: string;
-  onSingleSelect: (optionId: number) => void;
-  onMultiToggle: (optionId: number) => void;
-  onTextChange: (text: string) => void;
-}) {
-  if (TEXT_QUESTION_TYPES.has(question.question_type) || question.options.length === 0) {
-    return (
-      <TextField
-        fullWidth
-        multiline={question.question_type === 'ESSAY'}
-        minRows={question.question_type === 'ESSAY' ? 4 : 1}
-        placeholder={
-          question.question_type === 'NUMERICAL'
-            ? 'Masukkan jawaban angka...'
-            : 'Tulis jawaban Anda di sini...'
-        }
-        value={answerValue?.answerText ?? ''}
-        onChange={(event) => onTextChange(event.target.value)}
-      />
-    );
-  }
-
-  if (question.question_type === 'MULTIPLE_CHOICE') {
-    const selectedIds = answerValue?.selectedOptionIds ?? [];
-    return (
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5 }}>
-          Pilih satu atau lebih jawaban yang benar.
-        </Typography>
-        {question.options.map((option) => {
-          const isSelected = selectedIds.includes(option.id);
-          return (
-            <FormControlLabel
-              key={option.id}
-              control={
-                <Checkbox
-                  checked={isSelected}
-                  onChange={() => onMultiToggle(option.id)}
-                  sx={{ mr: 0.5 }}
-                />
-              }
-              label={
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, width: '100%' }}>
-                  <Box
-                    sx={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: 1.5,
-                      flexShrink: 0,
-                      display: 'grid',
-                      placeItems: 'center',
-                      bgcolor: isSelected ? '#0037b0' : '#e5eeff',
-                      color: isSelected ? '#fff' : '#0b1c30',
-                      fontWeight: 800,
-                    }}
-                  >
-                    {optionLetter(option.order)}
-                  </Box>
-                  <MathText
-                    text={option.option_text}
-                    sx={{
-                      flex: 1,
-                      fontSize: optionFontSize,
-                      lineHeight: 1.5,
-                      pt: 0.25,
-                      fontWeight: isSelected ? 600 : 400,
-                    }}
-                  />
-                </Box>
-              }
-              sx={{
-                m: 0,
-                width: '100%',
-                px: 1.5,
-                py: 1,
-                borderRadius: 2,
-                bgcolor: isSelected ? 'rgba(220,225,255,.55)' : '#fff',
-                border: '1px solid',
-                borderColor: isSelected ? '#0037b0' : '#e5eeff',
-                '&:hover': { bgcolor: '#eff4ff' },
-              }}
-            />
-          );
-        })}
-      </Box>
-    );
-  }
-
-  const selectedAnswer = answerValue?.selectedOptionId;
-  return (
-    <RadioGroup
-      value={selectedAnswer == null ? '' : String(selectedAnswer)}
-      onChange={(event) => onSingleSelect(Number(event.target.value))}
-      sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
-    >
-      {question.options.map((option) => {
-        const isSelected = selectedAnswer === option.id;
-        return (
-          <FormControlLabel
-            key={option.id}
-            value={String(option.id)}
-            control={<Radio sx={{ position: 'absolute', opacity: 0, width: 1, height: 1 }} />}
-            label={
-              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, width: '100%', minWidth: 0 }}>
-                <Box
-                  sx={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 1.5,
-                    flexShrink: 0,
-                    display: 'grid',
-                    placeItems: 'center',
-                    bgcolor: isSelected ? '#0037b0' : '#e5eeff',
-                    color: isSelected ? '#fff' : '#0b1c30',
-                    fontWeight: 800,
-                  }}
-                >
-                  {optionLetter(option.order)}
-                </Box>
-                <MathText
-                  text={option.option_text}
-                  sx={{
-                    flex: 1,
-                    minWidth: 0,
-                    fontSize: optionFontSize,
-                    lineHeight: 1.5,
-                    pt: 0.25,
-                    fontWeight: isSelected ? 600 : 400,
-                  }}
-                />
-                {isSelected && (
-                  <CheckCircleOutlinedIcon sx={{ color: '#0037b0', mt: 0.25, flexShrink: 0 }} />
-                )}
-              </Box>
-            }
-            sx={{
-              m: 0,
-              width: '100%',
-              alignItems: 'stretch',
-              px: 1.5,
-              py: 1.25,
-              borderRadius: 2,
-              bgcolor: isSelected ? 'rgba(220,225,255,.55)' : '#fff',
-              border: '1px solid',
-              borderColor: isSelected ? '#0037b0' : '#e5eeff',
-              '&:hover': { bgcolor: '#eff4ff' },
-            }}
-          />
-        );
-      })}
-    </RadioGroup>
-  );
-}
-
-function questionTypeLabel(type: string) {
-  switch (type) {
-    case 'SINGLE_CHOICE':
-      return 'Pilihan Ganda';
-    case 'MULTIPLE_CHOICE':
-      return 'Pilihan Ganda Kompleks';
-    case 'TRUE_FALSE':
-      return 'Benar / Salah';
-    case 'ESSAY':
-      return 'Uraian / Essay';
-    case 'SHORT_ANSWER':
-      return 'Isian Singkat';
-    case 'NUMERICAL':
-      return 'Numerik';
-    default:
-      return type;
-  }
-}
-
-function optionLetter(order: number) {
-  return order >= 1 && order <= 26 ? String.fromCharCode(64 + order) : order;
 }
 
 function ProgressStat({ label, value }: { label: string; value: number }) {

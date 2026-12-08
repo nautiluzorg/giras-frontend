@@ -25,6 +25,9 @@ jobs:
       - name: Lint with ESLint
         run: npm run lint
 
+      - name: Run unit tests (Vitest)
+        run: npm test
+
       - name: Type-check and build production bundle
         env:
           VITE_API_BASE_URL: /api

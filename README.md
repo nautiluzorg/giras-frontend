@@ -66,6 +66,7 @@ VITE_API_BASE_URL=http://127.0.0.1:8000/api
 npm install
 npm run dev      # Jalankan dev server Vite (http://localhost:5173)
 npm run lint     # ESLint (React 19 + TypeScript)
+npm test         # Unit test Vitest (offline queue, attempt store, billing utils)
 npm run build    # Type-check (tsc -b) + Vite production build
 npm run preview  # Preview hasil build lokal
 ```
