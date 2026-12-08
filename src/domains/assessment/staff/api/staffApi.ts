@@ -279,3 +279,70 @@ export async function createCTTAnalysisRun(revisionId: number): Promise<CTTAnaly
   );
   return res.data;
 }
+
+export interface BulkImportRowError {
+  row: number;
+  message: string;
+}
+
+export interface BulkImportResult {
+  total_rows: number;
+  valid_rows: number;
+  created_count: number;
+  failed_count: number;
+  workflow_status: WorkflowStatus;
+  dry_run: boolean;
+  created_version_ids: number[];
+  errors: BulkImportRowError[];
+}
+
+function triggerBlobDownload(blob: Blob, filename: string) {
+  const url = window.URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.URL.revokeObjectURL(url);
+}
+
+export async function downloadQuestionImportTemplate(): Promise<void> {
+  const res = await api.get<Blob>('/questions/import/template/', { responseType: 'blob' });
+  triggerBlobDownload(res.data, 'giras_template_import_soal.csv');
+}
+
+export async function importQuestionsFile(
+  file: File,
+  options?: { auto_publish?: boolean; dry_run?: boolean },
+): Promise<BulkImportResult> {
+  const formData = new FormData();
+  formData.append('file', file);
+  if (options?.auto_publish) {
+    formData.append('auto_publish', 'true');
+  }
+  if (options?.dry_run) {
+    formData.append('dry_run', 'true');
+  }
+  const res = await api.post<BulkImportResult>('/questions/import/', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return res.data;
+}
+
+export async function downloadExamScoresCsv(
+  examId: number,
+  examTitle: string,
+  revisionId?: number,
+): Promise<void> {
+  const res = await api.get<Blob>(`/attempts/exams/${examId}/export-csv/`, {
+    params: revisionId ? { revision_id: revisionId } : undefined,
+    responseType: 'blob',
+  });
+  const slug = examTitle
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 50);
+  triggerBlobDownload(res.data, `rekap_nilai_${slug || `exam-${examId}`}.csv`);
+}

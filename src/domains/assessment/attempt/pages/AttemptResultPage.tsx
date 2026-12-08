@@ -20,6 +20,8 @@ import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import HourglassTopOutlinedIcon from '@mui/icons-material/HourglassTopOutlined';
+import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
+import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
 import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 
@@ -28,6 +30,7 @@ import LoadingState from '@/components/ui/LoadingState';
 import MathText from '@/components/ui/MathText';
 import PageHeader from '@/components/ui/PageHeader';
 import { getApiErrorMessage } from '@/core/api/apiError';
+import { useAuthStore } from '@/core/auth/authStore';
 import { getExamLeaderboard } from '@/domains/assessment/exam/api/examApi';
 
 import { useAttemptResult } from '../hooks/useAttemptResult';
@@ -35,6 +38,7 @@ import { useAttemptResult } from '../hooks/useAttemptResult';
 export default function AttemptResultPage() {
   const { attemptId } = useParams();
   const attemptIdNumber = Number(attemptId);
+  const user = useAuthStore((state) => state.user);
 
   const { data, isLoading, isError, error } = useAttemptResult(attemptIdNumber);
   const examId = data?.attempt.exam ?? 0;
@@ -71,16 +75,92 @@ export default function AttemptResultPage() {
 
   const { attempt, score, section_scores, items } = data;
   const percentage = Math.min(100, Math.max(0, Number(score.percentage) || 0));
+  const participantDisplayName = user?.profile?.full_name?.trim() || user?.username || 'Peserta GIRAS';
+  const participantInstitution = user?.profile?.institution_name?.trim() || '';
+  const participantRegion = [user?.profile?.city, user?.profile?.province].filter(Boolean).join(', ');
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: '#f8f9ff', py: 4, px: { xs: 2, md: 4 } }}>
+    <Box
+      sx={{
+        minHeight: '100vh',
+        bgcolor: '#f8f9ff',
+        py: 4,
+        px: { xs: 2, md: 4 },
+        '@media print': {
+          bgcolor: '#fff',
+          py: 0,
+          px: 0,
+        },
+      }}
+    >
       <Box sx={{ maxWidth: 980, mx: 'auto' }}>
-        <PageHeader
-          title={`Hasil Ujian • Attempt #${attempt.id}`}
-          description="Ringkasan skor akhir, status ambang batas per subtest, dan pembahasan resmi."
-        />
+        {/* Official Print / PDF Report Header */}
+        <Paper
+          elevation={0}
+          sx={{
+            display: 'none',
+            '@media print': {
+              display: 'block',
+              p: 3,
+              mb: 2.5,
+              border: '2px solid #0037b0',
+              borderRadius: 2,
+            },
+          }}
+        >
+          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
+            <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
+              <VerifiedOutlinedIcon sx={{ color: '#0037b0', fontSize: 28 }} />
+              <Box>
+                <Typography variant="h6" sx={{ fontWeight: 900, color: '#0037b0', lineHeight: 1.1 }}>
+                  GIRAS ASSESSMENT SUITE
+                </Typography>
+                <Typography variant="caption" sx={{ fontWeight: 700, letterSpacing: '.08em' }}>
+                  RAPOR RESMI &amp; SERTIFIKAT HASIL TRYOUT DIGITAL
+                </Typography>
+              </Box>
+            </Stack>
+            <Typography variant="caption" color="text.secondary">
+              Dicetak: {new Date().toLocaleString('id-ID')}
+            </Typography>
+          </Stack>
+          <Divider sx={{ my: 1.5 }} />
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1 }}>
+            <Typography variant="body2">
+              <strong>Nama Peserta:</strong> {participantDisplayName}
+            </Typography>
+            <Typography variant="body2">
+              <strong>No. Attempt:</strong> #{attempt.id} (Exam #{attempt.exam})
+            </Typography>
+            {participantInstitution && (
+              <Typography variant="body2">
+                <strong>Sekolah / Instansi:</strong> {participantInstitution}
+              </Typography>
+            )}
+            {participantRegion && (
+              <Typography variant="body2">
+                <strong>Domisili:</strong> {participantRegion}
+              </Typography>
+            )}
+          </Box>
+        </Paper>
 
-        <Paper sx={{ p: 3, mt: 3, borderRadius: 3, boxShadow: '0 4px 20px rgba(15,23,42,.06)' }}>
+        <Box sx={{ '@media print': { display: 'none' } }}>
+          <PageHeader
+            title={`Hasil Ujian • Attempt #${attempt.id}`}
+            description="Ringkasan skor akhir, status ambang batas per subtest, dan pembahasan resmi."
+          />
+        </Box>
+
+        <Paper
+          sx={{
+            p: 3,
+            mt: 3,
+            borderRadius: 3,
+            boxShadow: '0 4px 20px rgba(15,23,42,.06)',
+            '@media print': { mt: 0, boxShadow: 'none', border: '1px solid #cbd5e1' },
+          }}
+        >
           <Stack
             direction={{ xs: 'column', md: 'row' }}
             spacing={2}
@@ -123,7 +203,19 @@ export default function AttemptResultPage() {
               </Typography>
             </Box>
 
-            <Stack direction="row" spacing={1.5}>
+            <Stack
+              direction="row"
+              spacing={1.25}
+              sx={{ flexWrap: 'wrap', gap: 1, '@media print': { display: 'none' } }}
+            >
+              <Button
+                variant="outlined"
+                color="secondary"
+                startIcon={<PrintOutlinedIcon />}
+                onClick={() => window.print()}
+              >
+                Cetak Rapor / PDF
+              </Button>
               <Button
                 component={RouterLink}
                 to="/attempts/history"

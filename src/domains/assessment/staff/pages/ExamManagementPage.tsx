@@ -18,6 +18,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import LoadingState from '@/components/ui/LoadingState';
@@ -31,6 +32,7 @@ import {
   createCTTAnalysisRun,
   createExam,
   createExamRevision,
+  downloadExamScoresCsv,
   listExamRevisions,
   listQuestionVersions,
   publishExamRevision,
@@ -50,8 +52,10 @@ export default function ExamManagementPage() {
   const [feedback, setFeedback] = useState<{ severity: 'success' | 'error'; text: string } | null>(
     null,
   );
+  const [exportingCsv, setExportingCsv] = useState(false);
 
   const examsQuery = useExams();
+  const selectedExam = examsQuery.data?.find((item) => item.id === selectedExamId) ?? null;
   const revisionsQuery = useQuery({
     queryKey: ['exam-revisions', selectedExamId],
     queryFn: () => listExamRevisions(selectedExamId!),
@@ -140,6 +144,29 @@ export default function ExamManagementPage() {
     setSelectedQuestionIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
+  };
+
+  const handleExportScoresCsv = async (revisionId?: number) => {
+    if (!selectedExamId) return;
+    setExportingCsv(true);
+    try {
+      await downloadExamScoresCsv(
+        selectedExamId,
+        selectedExam?.title ?? `exam-${selectedExamId}`,
+        revisionId,
+      );
+      setFeedback({
+        severity: 'success',
+        text: 'File rekap nilai peserta (.csv Excel-ready) berhasil diunduh.',
+      });
+    } catch (err) {
+      setFeedback({
+        severity: 'error',
+        text: getApiErrorMessage(err, 'Gagal mengekspor rekap nilai CSV.') ?? 'Gagal export CSV.',
+      });
+    } finally {
+      setExportingCsv(false);
+    }
   };
 
   return (
@@ -240,19 +267,35 @@ export default function ExamManagementPage() {
               <Alert severity="info">Pilih salah satu exam di sebelah kiri untuk mengelola revisi &amp; CTT.</Alert>
             ) : (
               <Stack spacing={2.5}>
-                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                <Stack
+                  direction={{ xs: 'column', sm: 'row' }}
+                  sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 1.5 }}
+                >
                   <Typography variant="h6" sx={{ fontWeight: 800 }}>
                     Assessment Revisions (Exam #{selectedExamId})
                   </Typography>
-                  {isAdmin && (
+                  <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
                     <Button
                       variant="outlined"
-                      onClick={() => createRevisionMutation.mutate(selectedExamId)}
-                      disabled={createRevisionMutation.isPending}
+                      color="success"
+                      size="small"
+                      startIcon={<DownloadOutlinedIcon />}
+                      disabled={exportingCsv}
+                      onClick={() => void handleExportScoresCsv()}
                     >
-                      + Buat Draft Revision Baru
+                      {exportingCsv ? 'Mengekspor...' : 'Export Rekap Nilai (CSV)'}
                     </Button>
-                  )}
+                    {isAdmin && (
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        onClick={() => createRevisionMutation.mutate(selectedExamId)}
+                        disabled={createRevisionMutation.isPending}
+                      >
+                        + Buat Draft Revision Baru
+                      </Button>
+                    )}
+                  </Stack>
                 </Stack>
 
                 {revisionsQuery.isLoading ? (

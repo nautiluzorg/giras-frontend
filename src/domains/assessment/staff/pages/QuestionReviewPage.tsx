@@ -20,6 +20,8 @@ import {
 } from '@mui/material';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
+import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import LoadingState from '@/components/ui/LoadingState';
@@ -32,12 +34,15 @@ import { useAuthStore, userHasAnyRole } from '@/core/auth/authStore';
 import {
   branchQuestionVersion,
   createManualQuestion,
+  downloadQuestionImportTemplate,
   getQuestionVersion,
+  importQuestionsFile,
   listQuestionVersions,
   publishQuestionVersion,
   retireQuestionVersion,
   reviewQuestionVersion,
   submitVersionForReview,
+  type BulkImportResult,
   type Difficulty,
   type ReviewDecision,
   type WorkflowStatus,
@@ -83,6 +88,14 @@ export default function QuestionReviewPage() {
   const [optC, setOptC] = useState('');
   const [optD, setOptD] = useState('');
   const [correctIndex, setCorrectIndex] = useState(0);
+
+  // Bulk CSV/Excel import modal state
+  const [importOpen, setImportOpen] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importAutoPublish, setImportAutoPublish] = useState(false);
+  const [importResult, setImportResult] = useState<BulkImportResult | null>(null);
+  const [importError, setImportError] = useState('');
+  const [downloadingTemplate, setDownloadingTemplate] = useState(false);
 
   const versionsQuery = useQuery({
     queryKey: ['staff-question-versions', statusFilter, aiOnly],
@@ -210,6 +223,47 @@ export default function QuestionReviewPage() {
       }),
   });
 
+  const bulkImportMutation = useMutation({
+    mutationFn: ({
+      file,
+      auto_publish,
+      dry_run,
+    }: {
+      file: File;
+      auto_publish: boolean;
+      dry_run: boolean;
+    }) => importQuestionsFile(file, { auto_publish, dry_run }),
+    onSuccess: (result) => {
+      setImportResult(result);
+      setImportError('');
+      if (!result.dry_run && result.created_count > 0) {
+        setActionMessage({
+          severity: 'success',
+          text: `${result.created_count} soal berhasil diimpor (${result.workflow_status}).`,
+        });
+        invalidateAll();
+      }
+    },
+    onError: (err) => {
+      setImportError(
+        getApiErrorMessage(err, 'Gagal memproses file import soal.') ?? 'Import gagal.',
+      );
+    },
+  });
+
+  const handleDownloadTemplate = async () => {
+    setDownloadingTemplate(true);
+    try {
+      await downloadQuestionImportTemplate();
+    } catch (err) {
+      setImportError(
+        getApiErrorMessage(err, 'Gagal mengunduh template CSV.') ?? 'Gagal unduh template.',
+      );
+    } finally {
+      setDownloadingTemplate(false);
+    }
+  };
+
   const handleCreateSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const rawOptions = [optA, optB, optC, optD]
@@ -241,13 +295,28 @@ export default function QuestionReviewPage() {
           description="Kelola versi soal, tinjau draf hasil AI/manual, dan publikasikan soal terverifikasi."
         />
         {canAuthor && (
-          <Button
-            variant="contained"
-            startIcon={<AddOutlinedIcon />}
-            onClick={() => setCreateOpen(true)}
-          >
-            Buat Soal Manual
-          </Button>
+          <Stack direction="row" sx={{ gap: 1.25, flexWrap: 'wrap' }}>
+            <Button
+              variant="outlined"
+              startIcon={<UploadFileOutlinedIcon />}
+              onClick={() => {
+                setImportFile(null);
+                setImportResult(null);
+                setImportError('');
+                setImportAutoPublish(false);
+                setImportOpen(true);
+              }}
+            >
+              Import CSV / Excel
+            </Button>
+            <Button
+              variant="contained"
+              startIcon={<AddOutlinedIcon />}
+              onClick={() => setCreateOpen(true)}
+            >
+              Buat Soal Manual
+            </Button>
+          </Stack>
         )}
       </Stack>
 
@@ -557,6 +626,152 @@ export default function QuestionReviewPage() {
             </Button>
           </DialogActions>
         </Box>
+      </Dialog>
+
+      <Dialog
+        open={importOpen}
+        onClose={() => !bulkImportMutation.isPending && setImportOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 800 }}>Import Massal Soal (CSV / Excel .xlsx)</DialogTitle>
+        <DialogContent dividers>
+          <Stack sx={{ gap: 2 }}>
+            <Alert severity="info">
+              Mendukung soal Pilihan Ganda, Pilihan Ganda Kompleks (`A,C`), TKP bobot 1–5
+              (`score_a..score_e`), Numerik, Isian Singkat, Essay, serta rumus matematika KaTeX
+              (`$...$`).
+            </Alert>
+
+            <Box>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<DownloadOutlinedIcon />}
+                disabled={downloadingTemplate}
+                onClick={() => void handleDownloadTemplate()}
+              >
+                {downloadingTemplate ? 'Mengunduh...' : 'Unduh Template CSV (Buka di Excel)'}
+              </Button>
+            </Box>
+
+            <Box
+              sx={{
+                p: 2,
+                borderRadius: 2,
+                border: '1px dashed #94a3b8',
+                bgcolor: '#f8fafc',
+              }}
+            >
+              <input
+                type="file"
+                accept=".csv,.xlsx"
+                onChange={(event) => {
+                  const picked = event.target.files?.[0] ?? null;
+                  setImportFile(picked);
+                  setImportResult(null);
+                  setImportError('');
+                }}
+              />
+              {importFile && (
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                  File dipilih: <strong>{importFile.name}</strong> (
+                  {(importFile.size / 1024).toFixed(1)} KB)
+                </Typography>
+              )}
+            </Box>
+
+            {canReview && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={importAutoPublish}
+                    onChange={(event) => setImportAutoPublish(event.target.checked)}
+                    disabled={bulkImportMutation.isPending}
+                  />
+                }
+                label="Langsung publikasikan (PUBLISHED) tanpa lewat draft"
+              />
+            )}
+
+            {importError && <Alert severity="error">{importError}</Alert>}
+
+            {importResult && (
+              <Stack sx={{ gap: 1.25 }}>
+                <Alert severity={importResult.failed_count > 0 ? 'warning' : 'success'}>
+                  {importResult.dry_run ? (
+                    <>
+                      Hasil cek format (Dry Run): <strong>{importResult.valid_rows}</strong> dari{' '}
+                      <strong>{importResult.total_rows}</strong> baris siap diimpor (
+                      <strong>{importResult.failed_count}</strong> error).
+                    </>
+                  ) : (
+                    <>
+                      Import selesai: <strong>{importResult.created_count}</strong> soal dibuat
+                      sebagai <strong>{importResult.workflow_status}</strong> (
+                      <strong>{importResult.failed_count}</strong> gagal).
+                    </>
+                  )}
+                </Alert>
+
+                {importResult.errors.length > 0 && (
+                  <Box
+                    sx={{
+                      maxHeight: 180,
+                      overflowY: 'auto',
+                      p: 1.5,
+                      borderRadius: 2,
+                      bgcolor: '#fef2f2',
+                      border: '1px solid #fecaca',
+                    }}
+                  >
+                    <Typography variant="caption" sx={{ fontWeight: 800, color: '#991b1b' }}>
+                      Detail Baris Bermasalah:
+                    </Typography>
+                    {importResult.errors.map((errItem, idx) => (
+                      <Typography key={idx} variant="caption" sx={{ display: 'block', color: '#7f1d1d' }}>
+                        • Baris {errItem.row}: {errItem.message}
+                      </Typography>
+                    ))}
+                  </Box>
+                )}
+              </Stack>
+            )}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={() => setImportOpen(false)} disabled={bulkImportMutation.isPending}>
+            Tutup
+          </Button>
+          <Button
+            variant="outlined"
+            disabled={!importFile || bulkImportMutation.isPending}
+            onClick={() =>
+              importFile &&
+              bulkImportMutation.mutate({
+                file: importFile,
+                auto_publish: importAutoPublish,
+                dry_run: true,
+              })
+            }
+          >
+            Cek Format (Dry Run)
+          </Button>
+          <Button
+            variant="contained"
+            disabled={!importFile || bulkImportMutation.isPending}
+            onClick={() =>
+              importFile &&
+              bulkImportMutation.mutate({
+                file: importFile,
+                auto_publish: importAutoPublish,
+                dry_run: false,
+              })
+            }
+          >
+            {bulkImportMutation.isPending ? 'Memproses...' : 'Import Sekarang'}
+          </Button>
+        </DialogActions>
       </Dialog>
     </Box>
   );
