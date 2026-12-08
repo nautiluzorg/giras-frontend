@@ -3,6 +3,7 @@ import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import { Link as RouterLink } from 'react-router-dom';
 
+import { usePageMeta } from '@/components/ui/usePageMeta';
 import { useAuthStore } from '@/core/auth/authStore';
 
 const POLICY_SECTIONS = [
@@ -33,6 +34,10 @@ const POLICY_SECTIONS = [
 ];
 
 export default function PrivacyPolicyPage() {
+  usePageMeta({
+    title: 'Kebijakan Privasi (UU PDP)',
+    description: 'Kebijakan Privasi & Ketentuan Penggunaan GIRAS sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.',
+  });
   const isAuthenticated = Boolean(useAuthStore((state) => state.accessToken));
 
   return (

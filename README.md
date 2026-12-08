@@ -33,6 +33,10 @@ Frontend React 19 + TypeScript + Vite 8 untuk platform tryout & asesmen digital 
 - **Verifikasi Pembayaran Admin (`/staff/orders`)** — approve/batalkan transfer manual (otomatis membuka akses ujian peserta).
 - **Operasional Bisnis, Paket, Batch Voucher & Analytics (`/staff/billing`)** — Executive Analytics, CRUD paket tryout, dan generator batch 1–500 kode akses sekolah + export CSV.
 
+### 5. SEO Publik & PWA Installable (Android / Mobile Indonesia)
+- Metadata bahasa Indonesia (`lang="id"`), OpenGraph & Twitter Card di `index.html`, hook `usePageMeta` per rute publik, `public/robots.txt`, dan `public/sitemap.xml`.
+- **PWA (`public/manifest.webmanifest`, ikon 192/512 PNG, `public/sw.js`)**: dapat di-install langsung ke layar utama HP Android dari Chrome, dengan caching aset statis Vite (tanpa pernah men-cache `/api/`).
+
 ## Struktur Direktori
 
 ```text

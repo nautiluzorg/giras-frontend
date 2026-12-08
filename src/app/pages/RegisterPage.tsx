@@ -21,6 +21,7 @@ import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
+import { usePageMeta } from '@/components/ui/usePageMeta';
 import { getApiErrorMessage } from '@/core/api/apiError';
 import { registerParticipant } from '@/core/auth/authApi';
 import type { TargetAssessment } from '@/core/auth/auth.types';
@@ -39,6 +40,10 @@ const TARGET_OPTIONS: { value: TargetAssessment; label: string }[] = [
 ];
 
 export default function RegisterPage() {
+  usePageMeta({
+    title: 'Daftar Akun Baru',
+    description: 'Daftar gratis di GIRAS untuk mengikuti tryout CPNS, UTBK-SNBT, Kedinasan, dan SD/SMP/SMA.',
+  });
   const navigate = useNavigate();
   const setTokens = useAuthStore((state) => state.setTokens);
   const setUser = useAuthStore((state) => state.setUser);

@@ -36,6 +36,7 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
+import { usePageMeta } from '@/components/ui/usePageMeta';
 import { getApiErrorMessage } from '@/core/api/apiError';
 import { useAuthStore } from '@/core/auth/authStore';
 import {
@@ -62,6 +63,11 @@ const CATEGORY_FILTERS = [
 ];
 
 export default function ProductCatalogPage() {
+  usePageMeta({
+    title: 'Katalog Paket Tryout & Kode Akses',
+    description:
+      'Pilih paket tryout gratis & intensif CPNS, UTBK-SNBT, Kedinasan, SD, SMP, SMA atau klaim kode akses sekolah & bimbel mitra GIRAS.',
+  });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const isAuthenticated = Boolean(useAuthStore((state) => state.accessToken));

@@ -19,6 +19,7 @@ import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 
+import { usePageMeta } from '@/components/ui/usePageMeta';
 import { getApiErrorMessage } from '@/core/api/apiError';
 import { fetchCurrentUser, loginWithPassword } from '@/core/auth/authApi';
 import { useAuthStore } from '@/core/auth/authStore';
@@ -26,6 +27,10 @@ import { useAuthStore } from '@/core/auth/authStore';
 import AuthLayout from './AuthLayout';
 
 export default function LoginPage() {
+  usePageMeta({
+    title: 'Masuk Akun',
+    description: 'Masuk ke akun GIRAS Assessment Suite dengan username atau email untuk mengikuti simulasi CAT/CBT.',
+  });
   const navigate = useNavigate();
   const location = useLocation();
   const setTokens = useAuthStore((state) => state.setTokens);

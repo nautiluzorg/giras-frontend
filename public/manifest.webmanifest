@@ -1,0 +1,27 @@
+{
+  "name": "GIRAS Assessment Suite",
+  "short_name": "GIRAS Tryout",
+  "description": "Platform Tryout & Simulasi CAT/CBT Digital Indonesia untuk CPNS, UTBK-SNBT, Kedinasan, dan SD/SMP/SMA.",
+  "lang": "id-ID",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0037b0",
+  "background_color": "#f8f9ff",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Allow: /packages
+Allow: /privacy
+Disallow: /app
+Disallow: /exams
+Disallow: /attempts
+Disallow: /orders
+Disallow: /profile
+Disallow: /staff
+Disallow: /api/
+
+Sitemap: /sitemap.xml

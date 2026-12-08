@@ -45,6 +45,8 @@ import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
 
 import { Link } from 'react-router-dom';
 
+import { usePageMeta } from '@/components/ui/usePageMeta';
+
 import sdBelajarKelompok from '@/assets/carousel/sd-belajar-kelompok.webp';
 import smpKelas from '@/assets/carousel/smp-kelas.webp';
 import smaUjian from '@/assets/carousel/sma-ujian.webp';
@@ -154,6 +156,11 @@ const assessmentSlides = [
 ];
 
 export default function LandingPage() {
+  usePageMeta({
+    title: 'Platform Tryout Digital CPNS, UTBK, Kedinasan & Sekolah',
+    description:
+      'Simulasi CAT/CBT modern untuk persiapan CPNS (TWK/TIU/TKP), UTBK-SNBT, Sekolah Kedinasan, dan SD/SMP/SMA seluruh Indonesia.',
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
