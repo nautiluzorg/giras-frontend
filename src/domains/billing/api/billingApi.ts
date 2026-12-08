@@ -1,4 +1,5 @@
 import api from '@/core/api/axios';
+import type { PaginatedResponse, PaginationParams } from '@/core/api/pagination';
 
 import type {
   AdminAnalyticsData,
@@ -52,14 +53,19 @@ export async function createOrder(
   return response.data;
 }
 
-export async function listOrders(params?: {
-  scope?: 'all';
-  status?: OrderStatus | '';
-}): Promise<OrderRecord[]> {
-  const response = await api.get<OrderRecord[]>('/billing/orders/', {
+export async function listOrders(
+  params?: PaginationParams & {
+    scope?: 'all';
+    status?: OrderStatus | '';
+  },
+): Promise<PaginatedResponse<OrderRecord>> {
+  const response = await api.get<PaginatedResponse<OrderRecord>>('/billing/orders/', {
     params: {
       ...(params?.scope ? { scope: params.scope } : {}),
       ...(params?.status ? { status: params.status } : {}),
+      ...(params?.search ? { search: params.search } : {}),
+      ...(params?.page ? { page: params.page } : {}),
+      ...(params?.page_size ? { page_size: params.page_size } : {}),
     },
   });
   return response.data;
@@ -102,8 +108,16 @@ export async function approveOrderManually(
   return response.data;
 }
 
-export async function listAdminPackages(): Promise<TryoutPackage[]> {
-  const response = await api.get<TryoutPackage[]>('/billing/admin/packages/');
+export async function listAdminPackages(
+  params?: PaginationParams,
+): Promise<PaginatedResponse<TryoutPackage>> {
+  const response = await api.get<PaginatedResponse<TryoutPackage>>('/billing/admin/packages/', {
+    params: {
+      ...(params?.page ? { page: params.page } : {}),
+      ...(params?.page_size ? { page_size: params.page_size } : {}),
+      ...(params?.search ? { search: params.search } : {}),
+    },
+  });
   return response.data;
 }
 
@@ -145,8 +159,19 @@ export async function updateAdminPackage(
   return response.data;
 }
 
-export async function listAdminVouchers(): Promise<AdminVoucherRecord[]> {
-  const response = await api.get<AdminVoucherRecord[]>('/billing/admin/vouchers/');
+export async function listAdminVouchers(
+  params?: PaginationParams,
+): Promise<PaginatedResponse<AdminVoucherRecord>> {
+  const response = await api.get<PaginatedResponse<AdminVoucherRecord>>(
+    '/billing/admin/vouchers/',
+    {
+      params: {
+        ...(params?.page ? { page: params.page } : {}),
+        ...(params?.page_size ? { page_size: params.page_size } : {}),
+        ...(params?.search ? { search: params.search } : {}),
+      },
+    },
+  );
   return response.data;
 }
 

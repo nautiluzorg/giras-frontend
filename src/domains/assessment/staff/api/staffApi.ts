@@ -1,4 +1,5 @@
 import api from '@/core/api/axios';
+import type { PaginatedResponse, PaginationParams } from '@/core/api/pagination';
 import type { Exam } from '@/domains/assessment/exam/types/exam.types';
 import type { QuestionType } from '@/domains/assessment/attempt/types/attempt.types';
 
@@ -196,11 +197,16 @@ export async function getAIGenerationRun(runId: number): Promise<AIGenerationRun
   return res.data;
 }
 
-export async function listQuestionVersions(params?: {
-  workflow_status?: string;
-  is_ai_generated?: boolean;
-}): Promise<QuestionVersionSummary[]> {
-  const res = await api.get<QuestionVersionSummary[]>('/questions/versions/', { params });
+export async function listQuestionVersions(
+  params?: PaginationParams & {
+    workflow_status?: string;
+    is_ai_generated?: boolean;
+    category_id?: number;
+  },
+): Promise<PaginatedResponse<QuestionVersionSummary>> {
+  const res = await api.get<PaginatedResponse<QuestionVersionSummary>>('/questions/versions/', {
+    params,
+  });
   return res.data;
 }
 

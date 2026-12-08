@@ -21,14 +21,16 @@ import {
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import LoadingState from '@/components/ui/LoadingState';
 import MathText from '@/components/ui/MathText';
 import PageHeader from '@/components/ui/PageHeader';
+import ServerTablePagination from '@/components/ui/ServerTablePagination';
 import { getApiErrorMessage } from '@/core/api/apiError';
 import { AUTHOR_ROLES, REVIEWER_ROLES } from '@/core/auth/auth.types';
 import { useAuthStore, userHasAnyRole } from '@/core/auth/authStore';
+import { useDebouncedValue } from '@/core/hooks/useDebouncedValue';
 
 import {
   branchQuestionVersion,
@@ -64,6 +66,10 @@ export default function QuestionReviewPage() {
 
   const [statusFilter, setStatusFilter] = useState('');
   const [aiOnly, setAiOnly] = useState(false);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const debouncedSearch = useDebouncedValue(search.trim());
   const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null);
   const [actionMessage, setActionMessage] = useState<{
     severity: 'success' | 'error';
@@ -93,13 +99,20 @@ export default function QuestionReviewPage() {
   const [importOpen, setImportOpen] = useState(false);
 
   const versionsQuery = useQuery({
-    queryKey: ['staff-question-versions', statusFilter, aiOnly],
+    queryKey: ['staff-question-versions', statusFilter, aiOnly, debouncedSearch, page, pageSize],
     queryFn: () =>
       listQuestionVersions({
         workflow_status: statusFilter || undefined,
         is_ai_generated: aiOnly ? true : undefined,
+        search: debouncedSearch || undefined,
+        page,
+        page_size: pageSize,
       }),
+    placeholderData: keepPreviousData,
   });
+
+  const versionItems = versionsQuery.data?.results ?? [];
+  const totalVersions = versionsQuery.data?.count ?? 0;
 
   const detailQuery = useQuery({
     queryKey: ['staff-question-version-detail', selectedVersionId],
@@ -300,14 +313,17 @@ export default function QuestionReviewPage() {
         </Alert>
       )}
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: 'center', mt: 3 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { xs: 'stretch', sm: 'center' }, mt: 3 }}>
         <TextField
           select
           size="small"
           label="Filter Status"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          sx={{ minWidth: 220 }}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
+          sx={{ minWidth: 200 }}
         >
           {STATUS_OPTIONS.map((opt) => (
             <MenuItem key={opt.value} value={opt.value}>
@@ -315,8 +331,26 @@ export default function QuestionReviewPage() {
             </MenuItem>
           ))}
         </TextField>
+        <TextField
+          size="small"
+          placeholder="Cari teks soal..."
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+          sx={{ flex: 1, minWidth: 220 }}
+        />
         <FormControlLabel
-          control={<Checkbox checked={aiOnly} onChange={(e) => setAiOnly(e.target.checked)} />}
+          control={
+            <Checkbox
+              checked={aiOnly}
+              onChange={(e) => {
+                setAiOnly(e.target.checked);
+                setPage(1);
+              }}
+            />
+          }
           label="Hanya soal AI-generated"
         />
       </Stack>
@@ -324,59 +358,74 @@ export default function QuestionReviewPage() {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: 'minmax(300px, 380px) minmax(0, 1fr)' },
+          gridTemplateColumns: { xs: '1fr', lg: 'minmax(300px, 400px) minmax(0, 1fr)' },
           gap: 3,
           mt: 2.5,
           alignItems: 'start',
         }}
       >
-        <Card sx={{ p: 2, borderRadius: 3, maxHeight: 680, overflowY: 'auto' }}>
-          {versionsQuery.isLoading ? (
-            <LoadingState message="Memuat daftar versi soal..." />
-          ) : !versionsQuery.data?.length ? (
-            <Alert severity="info">Belum ada versi soal sesuai filter.</Alert>
-          ) : (
-            <Stack spacing={1.25}>
-              {versionsQuery.data.map((item) => {
-                const isSelected = item.id === selectedVersionId;
-                return (
-                  <Card
-                    key={item.id}
-                    variant="outlined"
-                    onClick={() => setSelectedVersionId(item.id)}
-                    sx={{
-                      p: 1.5,
-                      borderRadius: 2,
-                      cursor: 'pointer',
-                      borderColor: isSelected ? '#0037b0' : 'divider',
-                      bgcolor: isSelected ? '#eff4ff' : '#fff',
-                    }}
-                  >
-                    <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-                      <Typography variant="caption" sx={{ fontWeight: 800, color: '#0037b0' }}>
-                        Q#{item.question} • v{item.version_number}
-                      </Typography>
-                      <Chip
-                        size="small"
-                        label={item.workflow_status}
-                        color={statusColor(item.workflow_status)}
-                      />
-                    </Stack>
-                    <Typography
-                      variant="body2"
+        <Card sx={{ borderRadius: 3, overflow: 'hidden' }}>
+          <Box sx={{ p: 2, maxHeight: 620, overflowY: 'auto' }}>
+            {versionsQuery.isLoading ? (
+              <LoadingState message="Memuat daftar versi soal..." />
+            ) : !versionItems.length ? (
+              <Alert severity="info">Belum ada versi soal sesuai filter.</Alert>
+            ) : (
+              <Stack spacing={1.25}>
+                {versionItems.map((item) => {
+                  const isSelected = item.id === selectedVersionId;
+                  return (
+                    <Card
+                      key={item.id}
+                      variant="outlined"
+                      onClick={() => setSelectedVersionId(item.id)}
                       sx={{
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
+                        p: 1.5,
+                        borderRadius: 2,
+                        cursor: 'pointer',
+                        borderColor: isSelected ? '#0037b0' : 'divider',
+                        bgcolor: isSelected ? '#eff4ff' : '#fff',
                       }}
                     >
-                      {item.question_text}
-                    </Typography>
-                  </Card>
-                );
-              })}
-            </Stack>
+                      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 800, color: '#0037b0' }}>
+                          Q#{item.question} • v{item.version_number}
+                        </Typography>
+                        <Chip
+                          size="small"
+                          label={item.workflow_status}
+                          color={statusColor(item.workflow_status)}
+                        />
+                      </Stack>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {item.question_text}
+                      </Typography>
+                    </Card>
+                  );
+                })}
+              </Stack>
+            )}
+          </Box>
+          {totalVersions > 0 && (
+            <ServerTablePagination
+              count={totalVersions}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={(nextSize) => {
+                setPageSize(nextSize);
+                setPage(1);
+              }}
+              rowsPerPageOptions={[10, 20, 50]}
+            />
           )}
         </Card>
 

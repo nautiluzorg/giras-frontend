@@ -25,12 +25,13 @@ import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import LocalMallOutlinedIcon from '@mui/icons-material/LocalMallOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
 
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
 import PageHeader from '@/components/ui/PageHeader';
+import ServerTablePagination from '@/components/ui/ServerTablePagination';
 import { getApiErrorMessage } from '@/core/api/apiError';
 
 import {
@@ -74,10 +75,17 @@ export default function OrdersPage() {
   const [customerNote, setCustomerNote] = useState('');
   const [confirmError, setConfirmError] = useState('');
 
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
   const ordersQuery = useQuery({
-    queryKey: ['billing-orders', 'mine'],
-    queryFn: () => listOrders(),
+    queryKey: ['billing-orders', 'mine', page, pageSize],
+    queryFn: () => listOrders({ page, page_size: pageSize }),
+    placeholderData: keepPreviousData,
   });
+
+  const orders = ordersQuery.data?.results ?? [];
+  const totalOrders = ordersQuery.data?.count ?? 0;
 
   const confirmMutation = useMutation({
     mutationFn: ({
@@ -177,7 +185,7 @@ export default function OrdersPage() {
             'Gagal memuat pesanan.'
           }
         />
-      ) : !ordersQuery.data?.length ? (
+      ) : !orders.length ? (
         <Paper
           elevation={0}
           sx={{ p: 4, borderRadius: 3, border: '1px solid #e5eeff', textAlign: 'center' }}
@@ -196,7 +204,7 @@ export default function OrdersPage() {
         </Paper>
       ) : (
         <Stack sx={{ gap: 2.5 }}>
-          {ordersQuery.data.map((order) => {
+          {orders.map((order) => {
             const meta = orderStatusMeta(order.status);
             const isPending = order.status === 'PENDING_PAYMENT';
             const isPaid = order.status === 'PAID';
@@ -357,6 +365,21 @@ export default function OrdersPage() {
               </Card>
             );
           })}
+          {totalOrders > 0 && (
+            <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #e5eeff', overflow: 'hidden' }}>
+              <ServerTablePagination
+                count={totalOrders}
+                page={page}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={(nextSize) => {
+                  setPageSize(nextSize);
+                  setPage(1);
+                }}
+                rowsPerPageOptions={[5, 10, 20, 50]}
+              />
+            </Card>
+          )}
         </Stack>
       )}
 

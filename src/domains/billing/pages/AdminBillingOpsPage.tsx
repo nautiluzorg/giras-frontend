@@ -34,12 +34,14 @@ import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumb
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
 import PageHeader from '@/components/ui/PageHeader';
+import ServerTablePagination from '@/components/ui/ServerTablePagination';
 import { getApiErrorMessage } from '@/core/api/apiError';
+import { useDebouncedValue } from '@/core/hooks/useDebouncedValue';
 import { useExams } from '@/domains/assessment/exam/hooks/useExams';
 
 import {
@@ -112,19 +114,53 @@ export default function AdminBillingOpsPage() {
   const [batchDesc, setBatchDesc] = useState('');
   const [lastBatchResult, setLastBatchResult] = useState<AdminVoucherRecord[] | null>(null);
 
+  // Server-side pagination state for Packages & Vouchers tables
+  const [pkgPage, setPkgPage] = useState(1);
+  const [pkgPageSize, setPkgPageSize] = useState(10);
+  const [pkgSearch, setPkgSearch] = useState('');
+  const debouncedPkgSearch = useDebouncedValue(pkgSearch.trim());
+
+  const [voucherPage, setVoucherPage] = useState(1);
+  const [voucherPageSize, setVoucherPageSize] = useState(10);
+  const [voucherSearch, setVoucherSearch] = useState('');
+  const debouncedVoucherSearch = useDebouncedValue(voucherSearch.trim());
+
   const analyticsQuery = useQuery({
     queryKey: ['billing-admin-analytics'],
     queryFn: getAdminAnalytics,
   });
   const packagesQuery = useQuery({
-    queryKey: ['billing-admin-packages'],
-    queryFn: listAdminPackages,
+    queryKey: ['billing-admin-packages', pkgPage, pkgPageSize, debouncedPkgSearch],
+    queryFn: () =>
+      listAdminPackages({
+        page: pkgPage,
+        page_size: pkgPageSize,
+        search: debouncedPkgSearch || undefined,
+      }),
+    placeholderData: keepPreviousData,
+  });
+  const packageDropdownQuery = useQuery({
+    queryKey: ['billing-admin-packages', 'dropdown'],
+    queryFn: () => listAdminPackages({ page: 1, page_size: 100 }),
+    enabled: batchOpen,
   });
   const vouchersQuery = useQuery({
-    queryKey: ['billing-admin-vouchers'],
-    queryFn: listAdminVouchers,
+    queryKey: ['billing-admin-vouchers', voucherPage, voucherPageSize, debouncedVoucherSearch],
+    queryFn: () =>
+      listAdminVouchers({
+        page: voucherPage,
+        page_size: voucherPageSize,
+        search: debouncedVoucherSearch || undefined,
+      }),
+    placeholderData: keepPreviousData,
   });
   const examsQuery = useExams();
+
+  const packageRows = packagesQuery.data?.results ?? [];
+  const totalPackages = packagesQuery.data?.count ?? 0;
+  const voucherRows = vouchersQuery.data?.results ?? [];
+  const totalVouchers = vouchersQuery.data?.count ?? 0;
+  const packageOptions = packageDropdownQuery.data?.results ?? packageRows;
 
   const createPkgMutation = useMutation({
     mutationFn: createAdminPackage,
@@ -387,140 +423,201 @@ export default function AdminBillingOpsPage() {
 
       {/* TAB 1: Package Management */}
       {tab === 1 && (
-        <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #e5eeff', overflowX: 'auto' }}>
+        <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #e5eeff', overflow: 'hidden' }}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            sx={{ p: 2, gap: 1.5, justifyContent: 'space-between', alignItems: { sm: 'center' } }}
+          >
+            <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+              Daftar Paket Tryout ({totalPackages})
+            </Typography>
+            <TextField
+              size="small"
+              placeholder="Cari kode, judul, atau slug paket..."
+              value={pkgSearch}
+              onChange={(e) => {
+                setPkgSearch(e.target.value);
+                setPkgPage(1);
+              }}
+              sx={{ minWidth: { sm: 280 } }}
+            />
+          </Stack>
           {packagesQuery.isLoading ? (
             <Box sx={{ p: 3 }}>
               <LoadingState message="Memuat paket tryout..." />
             </Box>
           ) : (
-            <Table size="small">
-              <TableHead>
-                <TableRow sx={{ bgcolor: '#f8fafc' }}>
-                  <TableCell sx={{ fontWeight: 800 }}>Kode &amp; Paket</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 800 }}>
-                    Harga
-                  </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 800 }}>
-                    Ujian
-                  </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 800 }}>
-                    Masa Aktif
-                  </TableCell>
-                  <TableCell align="center" sx={{ fontWeight: 800 }}>
-                    Aktif
-                  </TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {(packagesQuery.data ?? []).map((pkg) => (
-                  <TableRow key={pkg.id} hover>
-                    <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 800 }}>
-                        {pkg.title}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {pkg.code} • /{pkg.slug}
-                      </Typography>
-                    </TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700 }}>
-                      {formatRupiah(pkg.price_idr)}
-                    </TableCell>
-                    <TableCell align="right">{pkg.exam_count}</TableCell>
-                    <TableCell align="right">
-                      {pkg.duration_days > 0 ? `${pkg.duration_days} hari` : 'Selamanya'}
-                    </TableCell>
-                    <TableCell align="center">
-                      <Switch
-                        size="small"
-                        checked={pkg.is_active ?? true}
-                        onChange={(_e, checked) =>
-                          togglePkgMutation.mutate({ id: pkg.id, is_active: checked })
-                        }
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <>
+              <Box sx={{ overflowX: 'auto' }}>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                      <TableCell sx={{ fontWeight: 800 }}>Kode &amp; Paket</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 800 }}>
+                        Harga
+                      </TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 800 }}>
+                        Ujian
+                      </TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 800 }}>
+                        Masa Aktif
+                      </TableCell>
+                      <TableCell align="center" sx={{ fontWeight: 800 }}>
+                        Aktif
+                      </TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {packageRows.map((pkg) => (
+                      <TableRow key={pkg.id} hover>
+                        <TableCell>
+                          <Typography variant="body2" sx={{ fontWeight: 800 }}>
+                            {pkg.title}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {pkg.code} • /{pkg.slug}
+                          </Typography>
+                        </TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 700 }}>
+                          {formatRupiah(pkg.price_idr)}
+                        </TableCell>
+                        <TableCell align="right">{pkg.exam_count}</TableCell>
+                        <TableCell align="right">
+                          {pkg.duration_days > 0 ? `${pkg.duration_days} hari` : 'Selamanya'}
+                        </TableCell>
+                        <TableCell align="center">
+                          <Switch
+                            size="small"
+                            checked={pkg.is_active ?? true}
+                            onChange={(_e, checked) =>
+                              togglePkgMutation.mutate({ id: pkg.id, is_active: checked })
+                            }
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Box>
+              <ServerTablePagination
+                count={totalPackages}
+                page={pkgPage}
+                pageSize={pkgPageSize}
+                onPageChange={setPkgPage}
+                onPageSizeChange={(nextSize) => {
+                  setPkgPageSize(nextSize);
+                  setPkgPage(1);
+                }}
+              />
+            </>
           )}
         </Card>
       )}
 
       {/* TAB 2: Vouchers & B2B Codes */}
       {tab === 2 && (
-        <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #e5eeff', overflowX: 'auto' }}>
-          <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #e5eeff', overflow: 'hidden' }}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            sx={{ p: 2, gap: 1.5, justifyContent: 'space-between', alignItems: { sm: 'center' } }}
+          >
             <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-              Daftar Voucher &amp; Kode Akses ({vouchersQuery.data?.length ?? 0})
+              Daftar Voucher &amp; Kode Akses ({totalVouchers})
             </Typography>
-            {vouchersQuery.data && vouchersQuery.data.length > 0 && (
-              <Button
+            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.25, alignItems: { sm: 'center' } }}>
+              <TextField
                 size="small"
-                variant="outlined"
-                startIcon={<DownloadOutlinedIcon />}
-                onClick={() => exportVouchersToCsv(vouchersQuery.data ?? [])}
-              >
-                Export Semua ke CSV
-              </Button>
-            )}
-          </Box>
+                placeholder="Cari kode, keterangan, atau paket..."
+                value={voucherSearch}
+                onChange={(e) => {
+                  setVoucherSearch(e.target.value);
+                  setVoucherPage(1);
+                }}
+                sx={{ minWidth: { sm: 260 } }}
+              />
+              {voucherRows.length > 0 && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  startIcon={<DownloadOutlinedIcon />}
+                  onClick={() => exportVouchersToCsv(voucherRows)}
+                >
+                  Export Halaman Ini (CSV)
+                </Button>
+              )}
+            </Stack>
+          </Stack>
           {vouchersQuery.isLoading ? (
             <Box sx={{ p: 3 }}>
               <LoadingState message="Memuat daftar voucher..." />
             </Box>
           ) : (
-            <Table size="small">
-              <TableHead>
-                <TableRow sx={{ bgcolor: '#f8fafc' }}>
-                  <TableCell sx={{ fontWeight: 800 }}>Kode</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>Tipe</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>Paket</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 800 }}>
-                    Kuota
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>Status</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {(vouchersQuery.data ?? []).map((v) => (
-                  <TableRow key={v.id} hover>
-                    <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 800, fontFamily: 'monospace' }}>
-                        {v.code}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {v.description}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Chip
-                        size="small"
-                        label={
-                          v.discount_type === 'FREE_ACCESS'
-                            ? 'GRATIS 100%'
-                            : v.discount_type === 'PERCENT'
-                              ? `${v.discount_value}%`
-                              : formatRupiah(v.discount_value)
-                        }
-                        color={v.discount_type === 'FREE_ACCESS' ? 'success' : 'primary'}
-                        variant="outlined"
-                      />
-                    </TableCell>
-                    <TableCell>{v.package_title}</TableCell>
-                    <TableCell align="right">
-                      {v.used_count} / {v.max_uses === 0 ? '∞' : v.max_uses}
-                    </TableCell>
-                    <TableCell>
-                      <Chip
-                        size="small"
-                        label={v.is_active ? 'Aktif' : 'Nonaktif'}
-                        color={v.is_active ? 'success' : 'default'}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <>
+              <Box sx={{ overflowX: 'auto' }}>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                      <TableCell sx={{ fontWeight: 800 }}>Kode</TableCell>
+                      <TableCell sx={{ fontWeight: 800 }}>Tipe</TableCell>
+                      <TableCell sx={{ fontWeight: 800 }}>Paket</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 800 }}>
+                        Kuota
+                      </TableCell>
+                      <TableCell sx={{ fontWeight: 800 }}>Status</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {voucherRows.map((v) => (
+                      <TableRow key={v.id} hover>
+                        <TableCell>
+                          <Typography variant="body2" sx={{ fontWeight: 800, fontFamily: 'monospace' }}>
+                            {v.code}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {v.description}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            size="small"
+                            label={
+                              v.discount_type === 'FREE_ACCESS'
+                                ? 'GRATIS 100%'
+                                : v.discount_type === 'PERCENT'
+                                  ? `${v.discount_value}%`
+                                  : formatRupiah(v.discount_value)
+                            }
+                            color={v.discount_type === 'FREE_ACCESS' ? 'success' : 'primary'}
+                            variant="outlined"
+                          />
+                        </TableCell>
+                        <TableCell>{v.package_title}</TableCell>
+                        <TableCell align="right">
+                          {v.used_count} / {v.max_uses === 0 ? '∞' : v.max_uses}
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            size="small"
+                            label={v.is_active ? 'Aktif' : 'Nonaktif'}
+                            color={v.is_active ? 'success' : 'default'}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Box>
+              <ServerTablePagination
+                count={totalVouchers}
+                page={voucherPage}
+                pageSize={voucherPageSize}
+                onPageChange={setVoucherPage}
+                onPageSizeChange={(nextSize) => {
+                  setVoucherPageSize(nextSize);
+                  setVoucherPage(1);
+                }}
+              />
+            </>
           )}
         </Card>
       )}
@@ -692,7 +789,7 @@ export default function AdminBillingOpsPage() {
                   onChange={(e) => setBatchPackageId(e.target.value)}
                 >
                   <MenuItem value="">Semua Paket</MenuItem>
-                  {(packagesQuery.data ?? []).map((pkg) => (
+                  {packageOptions.map((pkg) => (
                     <MenuItem key={pkg.id} value={String(pkg.id)}>
                       {pkg.title}
                     </MenuItem>

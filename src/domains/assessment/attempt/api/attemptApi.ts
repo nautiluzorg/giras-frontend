@@ -1,4 +1,5 @@
 import api from '@/core/api/axios';
+import type { PaginatedResponse, PaginationParams } from '@/core/api/pagination';
 
 import type {
   Attempt,
@@ -13,8 +14,17 @@ import type {
   SubmitAttemptResponse,
 } from '../types/attempt.types';
 
-export async function getMyAttemptHistory(): Promise<MyAttemptHistoryItem[]> {
-  const response = await api.get<MyAttemptHistoryItem[]>('/attempts/me/');
+export async function getMyAttemptHistory(
+  params?: PaginationParams & { status?: string },
+): Promise<PaginatedResponse<MyAttemptHistoryItem>> {
+  const response = await api.get<PaginatedResponse<MyAttemptHistoryItem>>('/attempts/me/', {
+    params: {
+      ...(params?.page ? { page: params.page } : {}),
+      ...(params?.page_size ? { page_size: params.page_size } : {}),
+      ...(params?.status ? { status: params.status } : {}),
+      ...(params?.search ? { search: params.search } : {}),
+    },
+  });
   return response.data;
 }
 
@@ -84,9 +94,17 @@ export async function reportProctoringEvent(
 
 export async function getExamProctoringSummary(
   examId: number,
-): Promise<ExamProctoringSummaryItem[]> {
-  const response = await api.get<ExamProctoringSummaryItem[]>(
+  params?: PaginationParams,
+): Promise<PaginatedResponse<ExamProctoringSummaryItem>> {
+  const response = await api.get<PaginatedResponse<ExamProctoringSummaryItem>>(
     `/attempts/exams/${examId}/proctoring-summary/`,
+    {
+      params: {
+        ...(params?.page ? { page: params.page } : {}),
+        ...(params?.page_size ? { page_size: params.page_size } : {}),
+        ...(params?.search ? { search: params.search } : {}),
+      },
+    },
   );
   return response.data;
 }

@@ -20,13 +20,15 @@ import {
 } from '@mui/material';
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import GppMaybeOutlinedIcon from '@mui/icons-material/GppMaybeOutlined';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import LoadingState from '@/components/ui/LoadingState';
 import PageHeader from '@/components/ui/PageHeader';
+import ServerTablePagination from '@/components/ui/ServerTablePagination';
 import { getApiErrorMessage } from '@/core/api/apiError';
 import { ADMIN_ROLES } from '@/core/auth/auth.types';
 import { useAuthStore, userHasAnyRole } from '@/core/auth/authStore';
+import { useDebouncedValue } from '@/core/hooks/useDebouncedValue';
 import { getExamProctoringSummary } from '@/domains/assessment/attempt/api/attemptApi';
 import { useExams } from '@/domains/assessment/exam/hooks/useExams';
 
@@ -60,6 +62,17 @@ export default function ExamManagementPage() {
   );
   const [exportingCsv, setExportingCsv] = useState(false);
 
+  // Server-side pagination state for Published Question Picker & Proctoring Audit Table
+  const [pubPage, setPubPage] = useState(1);
+  const [pubPageSize, setPubPageSize] = useState(20);
+  const [pubSearch, setPubSearch] = useState('');
+  const debouncedPubSearch = useDebouncedValue(pubSearch.trim());
+
+  const [procPage, setProcPage] = useState(1);
+  const [procPageSize, setProcPageSize] = useState(10);
+  const [procSearch, setProcSearch] = useState('');
+  const debouncedProcSearch = useDebouncedValue(procSearch.trim());
+
   const examsQuery = useExams();
   const selectedExam = examsQuery.data?.find((item) => item.id === selectedExamId) ?? null;
   const revisionsQuery = useQuery({
@@ -68,14 +81,32 @@ export default function ExamManagementPage() {
     enabled: Boolean(selectedExamId),
   });
   const publishedQuestionsQuery = useQuery({
-    queryKey: ['published-question-versions'],
-    queryFn: () => listQuestionVersions({ workflow_status: 'PUBLISHED' }),
+    queryKey: ['published-question-versions', pubPage, pubPageSize, debouncedPubSearch],
+    queryFn: () =>
+      listQuestionVersions({
+        workflow_status: 'PUBLISHED',
+        page: pubPage,
+        page_size: pubPageSize,
+        search: debouncedPubSearch || undefined,
+      }),
+    placeholderData: keepPreviousData,
   });
   const proctoringQuery = useQuery({
-    queryKey: ['exam-proctoring-summary', selectedExamId],
-    queryFn: () => getExamProctoringSummary(selectedExamId!),
+    queryKey: ['exam-proctoring-summary', selectedExamId, procPage, procPageSize, debouncedProcSearch],
+    queryFn: () =>
+      getExamProctoringSummary(selectedExamId!, {
+        page: procPage,
+        page_size: procPageSize,
+        search: debouncedProcSearch || undefined,
+      }),
     enabled: Boolean(selectedExamId),
+    placeholderData: keepPreviousData,
   });
+
+  const publishedQuestionRows = publishedQuestionsQuery.data?.results ?? [];
+  const totalPublishedQuestions = publishedQuestionsQuery.data?.count ?? 0;
+  const proctoringRows = proctoringQuery.data?.results ?? [];
+  const totalProctoringRows = proctoringQuery.data?.count ?? 0;
 
   const createExamMutation = useMutation({
     mutationFn: createExam,
@@ -304,6 +335,8 @@ export default function ExamManagementPage() {
                     onClick={() => {
                       setSelectedExamId(exam.id);
                       setCttReport(null);
+                      setProcPage(1);
+                      setProcSearch('');
                     }}
                     sx={{
                       p: 1.5,
@@ -432,33 +465,62 @@ export default function ExamManagementPage() {
                 {isAdmin && (
                   <>
                     <Divider />
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-                      Pilih Soal PUBLISHED untuk Draft Revision ({selectedQuestionIds.length} dipilih)
-                    </Typography>
-                    {!publishedQuestionsQuery.data?.length ? (
+                    <Stack
+                      direction={{ xs: 'column', sm: 'row' }}
+                      sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 1 }}
+                    >
+                      <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                        Pilih Soal PUBLISHED untuk Draft Revision ({selectedQuestionIds.length} dipilih • total{' '}
+                        {totalPublishedQuestions} soal)
+                      </Typography>
+                      <TextField
+                        size="small"
+                        placeholder="Cari soal published..."
+                        value={pubSearch}
+                        onChange={(e) => {
+                          setPubSearch(e.target.value);
+                          setPubPage(1);
+                        }}
+                        sx={{ minWidth: { sm: 220 } }}
+                      />
+                    </Stack>
+                    {!publishedQuestionRows.length ? (
                       <Alert severity="info">
-                        Belum ada QuestionVersion berstatus PUBLISHED di bank soal.
+                        Belum ada QuestionVersion berstatus PUBLISHED yang sesuai pencarian.
                       </Alert>
                     ) : (
-                      <Stack spacing={0.5} sx={{ maxHeight: 220, overflowY: 'auto' }}>
-                        {publishedQuestionsQuery.data.map((qv) => (
-                          <FormControlLabel
-                            key={qv.id}
-                            control={
-                              <Checkbox
-                                size="small"
-                                checked={selectedQuestionIds.includes(qv.id)}
-                                onChange={() => toggleQuestionId(qv.id)}
-                              />
-                            }
-                            label={
-                              <Typography variant="body2">
-                                <strong>v#{qv.id}</strong> [{qv.question_type}] {qv.question_text}
-                              </Typography>
-                            }
-                          />
-                        ))}
-                      </Stack>
+                      <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
+                        <Stack spacing={0.5} sx={{ p: 1.5, maxHeight: 240, overflowY: 'auto' }}>
+                          {publishedQuestionRows.map((qv) => (
+                            <FormControlLabel
+                              key={qv.id}
+                              control={
+                                <Checkbox
+                                  size="small"
+                                  checked={selectedQuestionIds.includes(qv.id)}
+                                  onChange={() => toggleQuestionId(qv.id)}
+                                />
+                              }
+                              label={
+                                <Typography variant="body2">
+                                  <strong>v#{qv.id}</strong> [{qv.question_type}] {qv.question_text}
+                                </Typography>
+                              }
+                            />
+                          ))}
+                        </Stack>
+                        <ServerTablePagination
+                          count={totalPublishedQuestions}
+                          page={pubPage}
+                          pageSize={pubPageSize}
+                          onPageChange={setPubPage}
+                          onPageSizeChange={(nextSize) => {
+                            setPubPageSize(nextSize);
+                            setPubPage(1);
+                          }}
+                          rowsPerPageOptions={[10, 20, 50]}
+                        />
+                      </Box>
                     )}
                   </>
                 )}
@@ -504,104 +566,140 @@ export default function ExamManagementPage() {
           )}
 
           {selectedExamId && (
-            <Card sx={{ p: 3, borderRadius: 3 }}>
+            <Card sx={{ borderRadius: 3, overflow: 'hidden' }}>
               <Stack
-                direction="row"
-                sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 2 }}
+                direction={{ xs: 'column', sm: 'row' }}
+                sx={{
+                  p: 3,
+                  pb: 2,
+                  justifyContent: 'space-between',
+                  alignItems: { sm: 'center' },
+                  gap: 1.5,
+                }}
               >
-                <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
+                <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                   <GppMaybeOutlinedIcon color="warning" />
                   <Typography variant="h6" sx={{ fontWeight: 800 }}>
                     Audit Integritas &amp; Proctoring (Exam #{selectedExamId})
                   </Typography>
+                  <Chip
+                    size="small"
+                    variant="outlined"
+                    label={`${totalProctoringRows} attempt`}
+                  />
                 </Stack>
-                <Chip
+                <TextField
                   size="small"
-                  variant="outlined"
-                  label={`${proctoringQuery.data?.length ?? 0} attempt`}
+                  placeholder="Cari peserta..."
+                  value={procSearch}
+                  onChange={(e) => {
+                    setProcSearch(e.target.value);
+                    setProcPage(1);
+                  }}
+                  sx={{ minWidth: { sm: 220 } }}
                 />
               </Stack>
 
               {proctoringQuery.isLoading ? (
-                <LoadingState message="Memuat laporan integritas..." />
-              ) : !proctoringQuery.data?.length ? (
-                <Alert severity="info">Belum ada peserta yang mengerjakan exam ini.</Alert>
-              ) : (
-                <Box sx={{ overflowX: 'auto' }}>
-                  <Table size="small">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell sx={{ fontWeight: 800 }}>Peserta</TableCell>
-                        <TableCell sx={{ fontWeight: 800 }}>Status</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 800 }}>
-                          Pelanggaran
-                        </TableCell>
-                        <TableCell sx={{ fontWeight: 800 }}>Rincian Kejadian</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 800 }}>
-                          Skor (%)
-                        </TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {proctoringQuery.data.map((entry) => {
-                        const breakdownEntries = Object.entries(entry.event_breakdown);
-                        return (
-                          <TableRow key={entry.attempt_id}>
-                            <TableCell>
-                              <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                                {entry.full_name || entry.username}
-                              </Typography>
-                              <Typography variant="caption" color="text.secondary">
-                                Attempt #{entry.attempt_id}
-                                {entry.institution_name ? ` • ${entry.institution_name}` : ''}
-                              </Typography>
-                            </TableCell>
-                            <TableCell>
-                              <Chip size="small" label={entry.status} variant="outlined" />
-                            </TableCell>
-                            <TableCell align="right">
-                              <Chip
-                                size="small"
-                                label={entry.violation_count}
-                                color={
-                                  entry.violation_count >= 3
-                                    ? 'error'
-                                    : entry.violation_count > 0
-                                      ? 'warning'
-                                      : 'success'
-                                }
-                                sx={{ fontWeight: 800 }}
-                              />
-                            </TableCell>
-                            <TableCell>
-                              {breakdownEntries.length === 0 ? (
-                                <Typography variant="caption" color="text.secondary">
-                                  Bersih
-                                </Typography>
-                              ) : (
-                                <Stack direction="row" sx={{ gap: 0.5, flexWrap: 'wrap' }}>
-                                  {breakdownEntries.map(([evt, count]) => (
-                                    <Chip
-                                      key={evt}
-                                      size="small"
-                                      variant="outlined"
-                                      label={`${evt}: ${count}`}
-                                    />
-                                  ))}
-                                </Stack>
-                              )}
-                            </TableCell>
-                            <TableCell align="right">
-                              {entry.percentage !== null
-                                ? `${Number(entry.percentage).toFixed(1)}%`
-                                : '-'}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
+                <Box sx={{ p: 3 }}>
+                  <LoadingState message="Memuat laporan integritas..." />
                 </Box>
+              ) : !proctoringRows.length ? (
+                <Box sx={{ px: 3, pb: 3 }}>
+                  <Alert severity="info">
+                    {debouncedProcSearch
+                      ? 'Tidak ada peserta yang cocok dengan pencarian.'
+                      : 'Belum ada peserta yang mengerjakan exam ini.'}
+                  </Alert>
+                </Box>
+              ) : (
+                <>
+                  <Box sx={{ overflowX: 'auto' }}>
+                    <Table size="small">
+                      <TableHead>
+                        <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                          <TableCell sx={{ fontWeight: 800 }}>Peserta</TableCell>
+                          <TableCell sx={{ fontWeight: 800 }}>Status</TableCell>
+                          <TableCell align="right" sx={{ fontWeight: 800 }}>
+                            Pelanggaran
+                          </TableCell>
+                          <TableCell sx={{ fontWeight: 800 }}>Rincian Kejadian</TableCell>
+                          <TableCell align="right" sx={{ fontWeight: 800 }}>
+                            Skor (%)
+                          </TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {proctoringRows.map((entry) => {
+                          const breakdownEntries = Object.entries(entry.event_breakdown);
+                          return (
+                            <TableRow key={entry.attempt_id} hover>
+                              <TableCell>
+                                <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                                  {entry.full_name || entry.username}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary">
+                                  Attempt #{entry.attempt_id}
+                                  {entry.institution_name ? ` • ${entry.institution_name}` : ''}
+                                </Typography>
+                              </TableCell>
+                              <TableCell>
+                                <Chip size="small" label={entry.status} variant="outlined" />
+                              </TableCell>
+                              <TableCell align="right">
+                                <Chip
+                                  size="small"
+                                  label={entry.violation_count}
+                                  color={
+                                    entry.violation_count >= 3
+                                      ? 'error'
+                                      : entry.violation_count > 0
+                                        ? 'warning'
+                                        : 'success'
+                                  }
+                                  sx={{ fontWeight: 800 }}
+                                />
+                              </TableCell>
+                              <TableCell>
+                                {breakdownEntries.length === 0 ? (
+                                  <Typography variant="caption" color="text.secondary">
+                                    Bersih
+                                  </Typography>
+                                ) : (
+                                  <Stack direction="row" sx={{ gap: 0.5, flexWrap: 'wrap' }}>
+                                    {breakdownEntries.map(([evt, count]) => (
+                                      <Chip
+                                        key={evt}
+                                        size="small"
+                                        variant="outlined"
+                                        label={`${evt}: ${count}`}
+                                      />
+                                    ))}
+                                  </Stack>
+                                )}
+                              </TableCell>
+                              <TableCell align="right">
+                                {entry.percentage !== null
+                                  ? `${Number(entry.percentage).toFixed(1)}%`
+                                  : '-'}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </Box>
+                  <ServerTablePagination
+                    count={totalProctoringRows}
+                    page={procPage}
+                    pageSize={procPageSize}
+                    onPageChange={setProcPage}
+                    onPageSizeChange={(nextSize) => {
+                      setProcPageSize(nextSize);
+                      setProcPage(1);
+                    }}
+                  />
+                </>
               )}
             </Card>
           )}

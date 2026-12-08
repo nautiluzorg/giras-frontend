@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import {
   Alert,
@@ -23,12 +23,14 @@ import {
 } from '@mui/material';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
 import PageHeader from '@/components/ui/PageHeader';
+import ServerTablePagination from '@/components/ui/ServerTablePagination';
 import { getApiErrorMessage } from '@/core/api/apiError';
+import { useDebouncedValue } from '@/core/hooks/useDebouncedValue';
 
 import { approveOrderManually, cancelOrder, listOrders } from '../api/billingApi';
 import {
@@ -48,6 +50,9 @@ export default function AdminOrdersPage() {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<OrderStatus | ''>('PENDING_PAYMENT');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const debouncedSearch = useDebouncedValue(search.trim());
   const [feedback, setFeedback] = useState<{ severity: 'success' | 'error'; text: string } | null>(
     null,
   );
@@ -57,8 +62,16 @@ export default function AdminOrdersPage() {
   const [adminNote, setAdminNote] = useState('');
 
   const ordersQuery = useQuery({
-    queryKey: ['billing-orders', 'all', statusFilter],
-    queryFn: () => listOrders({ scope: 'all', status: statusFilter }),
+    queryKey: ['billing-orders', 'all', statusFilter, debouncedSearch, page, pageSize],
+    queryFn: () =>
+      listOrders({
+        scope: 'all',
+        status: statusFilter,
+        search: debouncedSearch || undefined,
+        page,
+        page_size: pageSize,
+      }),
+    placeholderData: keepPreviousData,
   });
 
   const approveMutation = useMutation({
@@ -98,15 +111,8 @@ export default function AdminOrdersPage() {
     },
   });
 
-  const visibleOrders = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return (ordersQuery.data ?? []).filter((order) => {
-      if (!q) return true;
-      return `${order.invoice_number} ${order.username} ${order.user_email} ${order.package_title} ${order.payment_reference}`
-        .toLowerCase()
-        .includes(q);
-    });
-  }, [ordersQuery.data, search]);
+  const visibleOrders = ordersQuery.data?.results ?? [];
+  const totalCount = ordersQuery.data?.count ?? 0;
 
   return (
     <Box sx={{ pb: 6 }}>
@@ -134,7 +140,10 @@ export default function AdminOrdersPage() {
           size="small"
           label="Status Order"
           value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value as OrderStatus | '')}
+          onChange={(event) => {
+            setStatusFilter(event.target.value as OrderStatus | '');
+            setPage(1);
+          }}
           sx={{ minWidth: 220 }}
         >
           {STATUS_FILTERS.map((opt) => (
@@ -149,7 +158,10 @@ export default function AdminOrdersPage() {
           fullWidth
           placeholder="Cari invoice, username, email, atau referensi transfer..."
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setPage(1);
+          }}
         />
       </Stack>
 
@@ -287,6 +299,16 @@ export default function AdminOrdersPage() {
               ))}
             </TableBody>
           </Table>
+          <ServerTablePagination
+            count={totalCount}
+            page={page}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setPage(1);
+            }}
+          />
         </Card>
       )}
 
