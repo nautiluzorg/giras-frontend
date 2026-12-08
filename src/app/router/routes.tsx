@@ -40,6 +40,7 @@ const ExamManagementPage = lazy(
 );
 const OrdersPage = lazy(() => import('@/domains/billing/pages/OrdersPage'));
 const AdminOrdersPage = lazy(() => import('@/domains/billing/pages/AdminOrdersPage'));
+const AdminBillingOpsPage = lazy(() => import('@/domains/billing/pages/AdminBillingOpsPage'));
 
 function RouteFallback() {
   return (
@@ -161,6 +162,14 @@ const router = createBrowserRouter([
             element: withSuspense(
               <RoleRoute allowedRoles={ADMIN_ROLES}>
                 <AdminOrdersPage />
+              </RoleRoute>,
+            ),
+          },
+          {
+            path: 'staff/billing',
+            element: withSuspense(
+              <RoleRoute allowedRoles={ADMIN_ROLES}>
+                <AdminBillingOpsPage />
               </RoleRoute>,
             ),
           },

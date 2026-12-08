@@ -170,12 +170,31 @@ export async function getQuestionVersion(versionId: number): Promise<QuestionVer
 
 export async function createManualQuestion(payload: {
   question_text: string;
+  media_url?: string;
   question_type: QuestionType;
   difficulty?: Difficulty;
   explanation?: string;
   options?: { option_text: string; is_correct: boolean }[];
 }): Promise<QuestionVersionDetail> {
   const res = await api.post<QuestionVersionDetail>('/questions/', payload);
+  return res.data;
+}
+
+export interface UploadedMediaResult {
+  url: string;
+  path: string;
+  width: number;
+  height: number;
+  size_bytes: number;
+  format: string;
+}
+
+export async function uploadQuestionImage(file: File): Promise<UploadedMediaResult> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await api.post<UploadedMediaResult>('/questions/media/upload/', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
   return res.data;
 }
 

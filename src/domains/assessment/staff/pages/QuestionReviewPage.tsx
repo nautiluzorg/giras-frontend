@@ -42,6 +42,7 @@ import {
   retireQuestionVersion,
   reviewQuestionVersion,
   submitVersionForReview,
+  uploadQuestionImage,
   type BulkImportResult,
   type Difficulty,
   type ReviewDecision,
@@ -81,6 +82,8 @@ export default function QuestionReviewPage() {
   // Manual create modal state
   const [createOpen, setCreateOpen] = useState(false);
   const [newText, setNewText] = useState('');
+  const [newMediaUrl, setNewMediaUrl] = useState('');
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const [newDifficulty, setNewDifficulty] = useState<Difficulty>('MEDIUM');
   const [newExplanation, setNewExplanation] = useState('');
   const [optA, setOptA] = useState('');
@@ -126,6 +129,7 @@ export default function QuestionReviewPage() {
     onSuccess: (created) => {
       setCreateOpen(false);
       setNewText('');
+      setNewMediaUrl('');
       setNewExplanation('');
       setOptA('');
       setOptB('');
@@ -271,11 +275,32 @@ export default function QuestionReviewPage() {
       .filter((opt) => opt.option_text.length > 0);
     createMutation.mutate({
       question_text: newText.trim(),
+      media_url: newMediaUrl.trim() || undefined,
       question_type: 'SINGLE_CHOICE',
       difficulty: newDifficulty,
       explanation: newExplanation.trim(),
       options: rawOptions,
     });
+  };
+
+  const handleUploadQuestionMedia = async (file: File | null) => {
+    if (!file) return;
+    setUploadingMedia(true);
+    try {
+      const uploaded = await uploadQuestionImage(file);
+      setNewMediaUrl(uploaded.url);
+      setActionMessage({
+        severity: 'success',
+        text: `Gambar dikompres otomatis ke WebP (${uploaded.width}x${uploaded.height}, ${(uploaded.size_bytes / 1024).toFixed(1)} KB).`,
+      });
+    } catch (err) {
+      setActionMessage({
+        severity: 'error',
+        text: getApiErrorMessage(err, 'Gagal mengunggah gambar soal.') ?? 'Upload gagal.',
+      });
+    } finally {
+      setUploadingMedia(false);
+    }
   };
 
   const detail = detailQuery.data;
@@ -617,6 +642,42 @@ export default function QuestionReviewPage() {
                 value={newExplanation}
                 onChange={(e) => setNewExplanation(e.target.value)}
               />
+              <Box
+                sx={{
+                  p: 1.5,
+                  borderRadius: 2,
+                  border: '1px dashed #94a3b8',
+                  bgcolor: '#f8fafc',
+                }}
+              >
+                <Typography variant="caption" sx={{ fontWeight: 700, display: 'block', mb: 0.75 }}>
+                  Gambar Soal Opsional (PNG/JPG otomatis dikompres ke WebP)
+                </Typography>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={uploadingMedia}
+                  onChange={(e) => void handleUploadQuestionMedia(e.target.files?.[0] ?? null)}
+                />
+                {uploadingMedia && (
+                  <Typography variant="caption" color="primary" sx={{ display: 'block', mt: 0.5 }}>
+                    Mengompres &amp; mengunggah gambar ke WebP...
+                  </Typography>
+                )}
+                {newMediaUrl && (
+                  <Box sx={{ mt: 1 }}>
+                    <Box
+                      component="img"
+                      src={newMediaUrl}
+                      alt="Preview gambar soal"
+                      sx={{ maxWidth: '100%', maxHeight: 160, borderRadius: 1.5, display: 'block' }}
+                    />
+                    <Button size="small" color="error" onClick={() => setNewMediaUrl('')} sx={{ mt: 0.5 }}>
+                      Hapus Gambar
+                    </Button>
+                  </Box>
+                )}
+              </Box>
             </Stack>
           </DialogContent>
           <DialogActions>

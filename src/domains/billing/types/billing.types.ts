@@ -20,6 +20,7 @@ export interface TryoutPackage {
   price_idr: number;
   original_price_idr: number | null;
   duration_days: number;
+  is_active?: boolean;
   is_free: boolean;
   is_featured: boolean;
   exam_count: number;
@@ -91,4 +92,50 @@ export function formatRupiah(amount: number): string {
     currency: 'IDR',
     maximumFractionDigits: 0,
   }).format(amount);
+}
+
+export interface AdminVoucherRecord {
+  id: number;
+  code: string;
+  description: string;
+  discount_type: VoucherDiscountType;
+  discount_value: number;
+  package: number | null;
+  package_title: string;
+  max_uses: number;
+  used_count: number;
+  valid_from: string | null;
+  valid_until: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface AdminAnalyticsData {
+  users: {
+    total_users: number;
+    participants_count: number;
+    verified_emails_count: number;
+    by_target_assessment: { target: string; count: number }[];
+    top_provinces: { province: string; count: number }[];
+  };
+  revenue: {
+    total_revenue_idr: number;
+    paid_orders_count: number;
+    pending_orders_count: number;
+    free_activations_count: number;
+  };
+  assessments: {
+    active_exams_count: number;
+    total_attempts: number;
+    completed_attempts: number;
+    avg_percentage: number;
+    pass_rate_percentage: number | null;
+    flagged_attempts_count: number;
+    top_exams: {
+      exam_id: number;
+      title: string;
+      attempt_count: number;
+      avg_percentage: number | null;
+    }[];
+  };
 }
