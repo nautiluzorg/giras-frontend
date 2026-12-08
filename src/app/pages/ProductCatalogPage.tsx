@@ -106,13 +106,42 @@ export default function ProductCatalogPage() {
     <Box sx={{ minHeight: '100vh', bgcolor: '#f8f9ff', pb: 8 }}>
       <Box
         sx={{
-          bgcolor: '#0b132b',
-          color: '#fff',
-          py: { xs: 4, md: 5 },
-          borderBottom: '1px solid rgba(255,255,255,.08)',
+          position: 'relative',
+          overflow: 'hidden',
+          background: 'linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0284c7 100%)',
+          color: '#ffffff',
+          py: { xs: 4, md: 5.5 },
+          borderBottom: '1px solid rgba(255,255,255,0.18)',
+          boxShadow: '0 10px 30px -12px rgba(29, 78, 216, 0.4)',
         }}
       >
-        <Container maxWidth="lg">
+        <Box
+          sx={{
+            position: 'absolute',
+            right: -60,
+            top: -60,
+            width: 280,
+            height: 280,
+            borderRadius: '50%',
+            bgcolor: 'rgba(255,255,255,0.12)',
+            filter: 'blur(32px)',
+            pointerEvents: 'none',
+          }}
+        />
+        <Box
+          sx={{
+            position: 'absolute',
+            left: '28%',
+            bottom: -90,
+            width: 240,
+            height: 240,
+            borderRadius: '50%',
+            bgcolor: 'rgba(250,204,21,0.18)',
+            filter: 'blur(36px)',
+            pointerEvents: 'none',
+          }}
+        />
+        <Container maxWidth="lg" sx={{ position: 'relative', zIndex: 1 }}>
           <Stack
             direction={{ xs: 'column', sm: 'row' }}
             sx={{
@@ -126,7 +155,13 @@ export default function ProductCatalogPage() {
               component={RouterLink}
               to={isAuthenticated ? '/app' : '/'}
               startIcon={<ArrowBackOutlinedIcon />}
-              sx={{ color: '#dbeafe', fontWeight: 700 }}
+              sx={{
+                color: '#ffffff',
+                fontWeight: 700,
+                bgcolor: 'rgba(255,255,255,0.12)',
+                px: 1.75,
+                '&:hover': { bgcolor: 'rgba(255,255,255,0.22)' },
+              }}
             >
               {isAuthenticated ? 'Kembali ke Dashboard' : 'Kembali ke Beranda'}
             </Button>
@@ -136,9 +171,14 @@ export default function ProductCatalogPage() {
                 startIcon={<ConfirmationNumberOutlinedIcon />}
                 onClick={handleOpenRedeem}
                 sx={{
-                  borderColor: 'rgba(255,255,255,.35)',
-                  color: '#fff',
-                  '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,.08)' },
+                  borderColor: 'rgba(255,255,255,0.7)',
+                  color: '#ffffff',
+                  bgcolor: 'rgba(255,255,255,0.1)',
+                  fontWeight: 700,
+                  '&:hover': {
+                    borderColor: '#ffffff',
+                    bgcolor: 'rgba(255,255,255,0.22)',
+                  },
                 }}
               >
                 Punya Kode Akses Sekolah/Bimbel?
@@ -149,7 +189,12 @@ export default function ProductCatalogPage() {
                   to="/orders"
                   variant="contained"
                   startIcon={<ReceiptLongOutlinedIcon />}
-                  sx={{ bgcolor: '#2563eb' }}
+                  sx={{
+                    bgcolor: '#ffffff',
+                    color: '#1d4ed8',
+                    fontWeight: 800,
+                    '&:hover': { bgcolor: '#eff6ff' },
+                  }}
                 >
                   Riwayat Pesanan
                 </Button>
@@ -158,7 +203,12 @@ export default function ProductCatalogPage() {
                   component={RouterLink}
                   to="/login"
                   variant="contained"
-                  sx={{ bgcolor: '#2563eb' }}
+                  sx={{
+                    bgcolor: '#ffffff',
+                    color: '#1d4ed8',
+                    fontWeight: 800,
+                    '&:hover': { bgcolor: '#eff6ff' },
+                  }}
                 >
                   Masuk / Daftar
                 </Button>
@@ -166,25 +216,40 @@ export default function ProductCatalogPage() {
             </Stack>
           </Stack>
 
-          <Typography
-            variant="overline"
-            sx={{ color: '#93c5fd', fontWeight: 800, letterSpacing: '.12em' }}
-          >
-            KATALOG PAKET TRYOUT GIRAS
-          </Typography>
+          <Chip
+            label="KATALOG PAKET TRYOUT GIRAS"
+            size="small"
+            sx={{
+              bgcolor: 'rgba(255,255,255,0.16)',
+              color: '#fef08a',
+              border: '1px solid rgba(254,240,138,0.4)',
+              fontWeight: 800,
+              letterSpacing: '.08em',
+              mb: 1.5,
+            }}
+          />
           <Typography
             component="h1"
             variant="h3"
             sx={{
+              color: '#ffffff',
               fontWeight: 900,
-              letterSpacing: '-.03em',
-              mt: 0.5,
-              fontSize: { xs: '1.85rem', md: '2.6rem' },
+              letterSpacing: '-.025em',
+              lineHeight: 1.2,
+              fontSize: { xs: '1.75rem', md: '2.45rem' },
             }}
           >
             Pilih Paket Tryout CPNS, UTBK, Kedinasan &amp; Sekolah
           </Typography>
-          <Typography sx={{ color: '#cbd5e1', maxWidth: 680, mt: 1, lineHeight: 1.7 }}>
+          <Typography
+            sx={{
+              color: '#eff6ff',
+              maxWidth: 680,
+              mt: 1.25,
+              lineHeight: 1.7,
+              fontSize: { xs: '0.95rem', md: '1.05rem' },
+            }}
+          >
             Mulai langsung dengan paket gratis, tukarkan kode akses sekolah/bimbel, atau aktifkan
             paket intensif dengan voucher diskon dan konfirmasi transfer yang transparan.
           </Typography>

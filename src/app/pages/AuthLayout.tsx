@@ -76,6 +76,7 @@ export default function AuthLayout({
             component="h1"
             sx={{
               mt: 2.5,
+              color: '#ffffff',
               fontSize: { md: '2.5rem', lg: '3.35rem' },
               lineHeight: 1.08,
               fontWeight: 900,

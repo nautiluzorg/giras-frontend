@@ -619,7 +619,7 @@ function StatsSection() {
 }
 
 function SectionHeading({ eyebrow, title, description, light = false }: { eyebrow: string; title: string; description: string; light?: boolean }) {
-  return <Box sx={{ maxWidth: 760, mx: 'auto', textAlign: 'center', mb: 7 }}><Chip label={eyebrow} size="small" sx={{ mb: 1.5, bgcolor: light ? 'rgba(96,165,250,.12)' : '#eff6ff', color: light ? '#93c5fd' : '#1d4ed8', border: `1px solid ${light ? 'rgba(96,165,250,.3)' : '#bfdbfe'}`, fontWeight: 800, letterSpacing: '.06em' }} /><Typography component="h2" sx={{ fontSize: { xs: '1.8rem', sm: '2.35rem' }, fontWeight: 900, letterSpacing: '-.04em', color: light ? '#fff' : '#0f172a' }}>{title}</Typography><Box sx={{ width: 58, height: 4, mx: 'auto', mt: 1.5, mb: 2, borderRadius: 2, bgcolor: blue }} /><Typography sx={{ color: light ? '#94a3b8' : '#64748b', lineHeight: 1.8 }}>{description}</Typography></Box>;
+  return <Box sx={{ maxWidth: 760, mx: 'auto', textAlign: 'center', mb: 7 }}><Chip label={eyebrow} size="small" sx={{ mb: 1.5, bgcolor: light ? 'rgba(96,165,250,.12)' : '#eff6ff', color: light ? '#93c5fd' : '#1d4ed8', border: `1px solid ${light ? 'rgba(96,165,250,.3)' : '#bfdbfe'}`, fontWeight: 800, letterSpacing: '.06em' }} /><Typography component="h2" sx={{ fontSize: { xs: '1.8rem', sm: '2.35rem' }, fontWeight: 900, letterSpacing: '-.04em', color: light ? '#fff' : '#0f172a' }}>{title}</Typography><Box sx={{ width: 58, height: 4, mx: 'auto', mt: 1.5, mb: 2, borderRadius: 2, bgcolor: blue }} /><Typography sx={{ color: light ? '#dbeafe' : '#475569', lineHeight: 1.8 }}>{description}</Typography></Box>;
 }
 
 function FeaturesSection() {
