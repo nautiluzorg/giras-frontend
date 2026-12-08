@@ -16,6 +16,10 @@ export interface Exam {
   show_result_immediately?: boolean;
   show_explanation?: boolean;
   is_free?: boolean;
+  require_fullscreen?: boolean;
+  disable_copy_paste?: boolean;
+  max_violations?: number;
+  auto_submit_on_violation?: boolean;
 }
 
 export interface ExamLeaderboardEntry {

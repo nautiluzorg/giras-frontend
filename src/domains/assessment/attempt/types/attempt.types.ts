@@ -20,6 +20,7 @@ export interface Attempt {
   expires_at: string | null;
   finished_at: string | null;
   remaining_seconds: number | null;
+  violation_count?: number;
 }
 
 export interface AttemptSectionInfo {
@@ -146,5 +147,44 @@ export interface MyAttemptHistoryItem {
   started_at: string;
   expires_at: string | null;
   finished_at: string | null;
+  violation_count?: number;
   score: AttemptScore | null;
+}
+
+export type ProctoringEventType =
+  | 'TAB_SWITCH'
+  | 'WINDOW_BLUR'
+  | 'FULLSCREEN_EXIT'
+  | 'COPY_ATTEMPT'
+  | 'CONTEXT_MENU'
+  | 'MULTIPLE_SESSION'
+  | 'FULLSCREEN_ENTER';
+
+export interface ProctoringEventRecordResponse {
+  event: {
+    id: number;
+    event_type: ProctoringEventType;
+    is_violation: boolean;
+    occurred_at: string;
+  } | null;
+  violation_count: number;
+  max_violations: number;
+  auto_submitted: boolean;
+  attempt_status: AttemptStatus;
+  session_conflict: boolean;
+}
+
+export interface ExamProctoringSummaryItem {
+  attempt_id: number;
+  participant_id: number | null;
+  username: string;
+  full_name: string;
+  institution_name: string;
+  status: AttemptStatus;
+  violation_count: number;
+  event_breakdown: Record<string, number>;
+  percentage: string | null;
+  last_event_at: string | null;
+  started_at: string;
+  finished_at: string | null;
 }

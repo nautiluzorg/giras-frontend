@@ -30,6 +30,8 @@ import CloudDoneOutlinedIcon from '@mui/icons-material/CloudDoneOutlined';
 import CloudOffOutlinedIcon from '@mui/icons-material/CloudOffOutlined';
 import CloudSyncOutlinedIcon from '@mui/icons-material/CloudSyncOutlined';
 import FormatSizeOutlinedIcon from '@mui/icons-material/FormatSizeOutlined';
+import FullscreenOutlinedIcon from '@mui/icons-material/FullscreenOutlined';
+import GppMaybeOutlinedIcon from '@mui/icons-material/GppMaybeOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
@@ -54,6 +56,7 @@ import ExamQuestionNavigator from '../components/ExamQuestionNavigator';
 import ExamTimer from '../components/ExamTimer';
 import { useAttempt } from '../hooks/useAttempt';
 import { useAttemptQuestions } from '../hooks/useAttemptQuestions';
+import { useExamProctoring } from '../hooks/useExamProctoring';
 import { hasAnswerValue, useAttemptStore } from '../stores/attemptStore';
 import type { AttemptQuestionSnapshot, SaveAttemptResponsePayload } from '../types/attempt.types';
 import {
@@ -384,6 +387,32 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
   const scale = fontScaleValues[fontScale];
   const isAnySaving = Object.keys(savingItemIds).length > 0;
 
+  const handleViolationAlert = useCallback(
+    (message: string, autoSubmitted: boolean) => {
+      setSnackbarMessage({
+        severity: autoSubmitted ? 'error' : 'warning',
+        text: message,
+      });
+      if (autoSubmitted) {
+        clearPendingResponses(attemptIdNumber);
+        queryClient.invalidateQueries({ queryKey: ['attempt', attemptIdNumber] });
+        queryClient.invalidateQueries({ queryKey: ['attempt-result', attemptIdNumber] });
+        navigate(`/attempts/${attemptIdNumber}/result`, { replace: true });
+      }
+    },
+    [attemptIdNumber, navigate, queryClient],
+  );
+
+  const proctoring = useExamProctoring({
+    attemptId: attemptIdNumber,
+    enabled: Boolean(attempt && attempt.status === 'IN_PROGRESS' && exam),
+    initialViolations: attempt?.violation_count ?? 0,
+    requireFullscreen: Boolean(exam?.require_fullscreen),
+    disableCopyPaste: exam?.disable_copy_paste ?? true,
+    maxViolations: exam?.max_violations ?? 0,
+    onViolationAlert: handleViolationAlert,
+  });
+
   const handlePageSelect = (event: SelectChangeEvent<number>) => {
     setCurrentPage(Number(event.target.value));
   };
@@ -592,7 +621,39 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
                   : `Sesi ujian terverifikasi (Snapshot Revision #${attempt.assessment_revision}). Jawaban otomatis tersimpan ke server.`}
             </Typography>
           </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+            <Chip
+              size="small"
+              icon={
+                proctoring.violationCount > 0 ? (
+                  <GppMaybeOutlinedIcon sx={{ fontSize: 16 }} />
+                ) : (
+                  <ShieldOutlinedIcon sx={{ fontSize: 16 }} />
+                )
+              }
+              color={proctoring.violationCount > 0 ? 'warning' : 'success'}
+              variant={proctoring.violationCount > 0 ? 'filled' : 'outlined'}
+              label={
+                proctoring.maxViolations > 0
+                  ? `Pelanggaran: ${proctoring.violationCount}/${proctoring.maxViolations}`
+                  : proctoring.violationCount > 0
+                    ? `Pelanggaran tercatat: ${proctoring.violationCount}`
+                    : 'Integritas Aman'
+              }
+              sx={{ fontWeight: 700, fontSize: '0.72rem' }}
+            />
+            {!proctoring.isFullscreen && (
+              <Button
+                size="small"
+                variant={exam.require_fullscreen ? 'contained' : 'outlined'}
+                color={exam.require_fullscreen ? 'warning' : 'primary'}
+                startIcon={<FullscreenOutlinedIcon sx={{ fontSize: 16 }} />}
+                onClick={() => void proctoring.requestFullscreen()}
+                sx={{ py: 0.25, fontSize: '0.72rem' }}
+              >
+                {exam.require_fullscreen ? 'Aktifkan Layar Penuh (Wajib)' : 'Layar Penuh'}
+              </Button>
+            )}
             {pendingCount > 0 && isOnline && (
               <Button
                 size="small"
@@ -724,6 +785,7 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
                       p: { xs: 1.5, sm: 2.5 },
                       borderRadius: 3,
                       boxShadow: '0 2px 12px rgba(15,23,42,.05)',
+                      userSelect: exam.disable_copy_paste !== false ? 'none' : 'auto',
                     }}
                   >
                     <Box

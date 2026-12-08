@@ -19,6 +19,7 @@ import {
   Typography,
 } from '@mui/material';
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
+import GppMaybeOutlinedIcon from '@mui/icons-material/GppMaybeOutlined';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import LoadingState from '@/components/ui/LoadingState';
@@ -26,6 +27,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import { getApiErrorMessage } from '@/core/api/apiError';
 import { ADMIN_ROLES } from '@/core/auth/auth.types';
 import { useAuthStore, userHasAnyRole } from '@/core/auth/authStore';
+import { getExamProctoringSummary } from '@/domains/assessment/attempt/api/attemptApi';
 import { useExams } from '@/domains/assessment/exam/hooks/useExams';
 
 import {
@@ -46,6 +48,10 @@ export default function ExamManagementPage() {
 
   const [title, setTitle] = useState('');
   const [duration, setDuration] = useState(60);
+  const [requireFullscreen, setRequireFullscreen] = useState(false);
+  const [disableCopyPaste, setDisableCopyPaste] = useState(true);
+  const [maxViolations, setMaxViolations] = useState(0);
+  const [autoSubmitOnViolation, setAutoSubmitOnViolation] = useState(false);
   const [selectedExamId, setSelectedExamId] = useState<number | null>(null);
   const [selectedQuestionIds, setSelectedQuestionIds] = useState<number[]>([]);
   const [cttReport, setCttReport] = useState<CTTAnalysisRun | null>(null);
@@ -64,6 +70,11 @@ export default function ExamManagementPage() {
   const publishedQuestionsQuery = useQuery({
     queryKey: ['published-question-versions'],
     queryFn: () => listQuestionVersions({ workflow_status: 'PUBLISHED' }),
+  });
+  const proctoringQuery = useQuery({
+    queryKey: ['exam-proctoring-summary', selectedExamId],
+    queryFn: () => getExamProctoringSummary(selectedExamId!),
+    enabled: Boolean(selectedExamId),
   });
 
   const createExamMutation = useMutation({
@@ -137,7 +148,14 @@ export default function ExamManagementPage() {
   const handleCreateExam = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!title.trim()) return;
-    createExamMutation.mutate({ title: title.trim(), duration });
+    createExamMutation.mutate({
+      title: title.trim(),
+      duration,
+      require_fullscreen: requireFullscreen,
+      disable_copy_paste: disableCopyPaste,
+      max_violations: maxViolations,
+      auto_submit_on_violation: maxViolations > 0 && autoSubmitOnViolation,
+    });
   };
 
   const toggleQuestionId = (id: number) => {
@@ -214,6 +232,53 @@ export default function ExamManagementPage() {
                     value={duration}
                     onChange={(e) => setDuration(Math.max(1, Number(e.target.value) || 30))}
                   />
+                  <Divider />
+                  <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary' }}>
+                    KEBIJAKAN INTEGRITAS / ANTI-CURANG
+                  </Typography>
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        size="small"
+                        checked={disableCopyPaste}
+                        onChange={(e) => setDisableCopyPaste(e.target.checked)}
+                      />
+                    }
+                    label={<Typography variant="body2">Blokir copy-paste &amp; klik kanan</Typography>}
+                  />
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        size="small"
+                        checked={requireFullscreen}
+                        onChange={(e) => setRequireFullscreen(e.target.checked)}
+                      />
+                    }
+                    label={<Typography variant="body2">Wajib mode layar penuh (Fullscreen)</Typography>}
+                  />
+                  <TextField
+                    size="small"
+                    type="number"
+                    label="Batas pelanggaran (0 = hanya catat)"
+                    value={maxViolations}
+                    onChange={(e) => setMaxViolations(Math.max(0, Number(e.target.value) || 0))}
+                  />
+                  {maxViolations > 0 && (
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          size="small"
+                          checked={autoSubmitOnViolation}
+                          onChange={(e) => setAutoSubmitOnViolation(e.target.checked)}
+                        />
+                      }
+                      label={
+                        <Typography variant="body2">
+                          Auto-submit otomatis saat mencapai batas
+                        </Typography>
+                      }
+                    />
+                  )}
                   <Button type="submit" variant="contained" disabled={createExamMutation.isPending}>
                     Buat Exam
                   </Button>
@@ -435,6 +500,109 @@ export default function ExamManagementPage() {
                   ))}
                 </TableBody>
               </Table>
+            </Card>
+          )}
+
+          {selectedExamId && (
+            <Card sx={{ p: 3, borderRadius: 3 }}>
+              <Stack
+                direction="row"
+                sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 2 }}
+              >
+                <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
+                  <GppMaybeOutlinedIcon color="warning" />
+                  <Typography variant="h6" sx={{ fontWeight: 800 }}>
+                    Audit Integritas &amp; Proctoring (Exam #{selectedExamId})
+                  </Typography>
+                </Stack>
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  label={`${proctoringQuery.data?.length ?? 0} attempt`}
+                />
+              </Stack>
+
+              {proctoringQuery.isLoading ? (
+                <LoadingState message="Memuat laporan integritas..." />
+              ) : !proctoringQuery.data?.length ? (
+                <Alert severity="info">Belum ada peserta yang mengerjakan exam ini.</Alert>
+              ) : (
+                <Box sx={{ overflowX: 'auto' }}>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell sx={{ fontWeight: 800 }}>Peserta</TableCell>
+                        <TableCell sx={{ fontWeight: 800 }}>Status</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 800 }}>
+                          Pelanggaran
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 800 }}>Rincian Kejadian</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 800 }}>
+                          Skor (%)
+                        </TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {proctoringQuery.data.map((entry) => {
+                        const breakdownEntries = Object.entries(entry.event_breakdown);
+                        return (
+                          <TableRow key={entry.attempt_id}>
+                            <TableCell>
+                              <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                                {entry.full_name || entry.username}
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary">
+                                Attempt #{entry.attempt_id}
+                                {entry.institution_name ? ` • ${entry.institution_name}` : ''}
+                              </Typography>
+                            </TableCell>
+                            <TableCell>
+                              <Chip size="small" label={entry.status} variant="outlined" />
+                            </TableCell>
+                            <TableCell align="right">
+                              <Chip
+                                size="small"
+                                label={entry.violation_count}
+                                color={
+                                  entry.violation_count >= 3
+                                    ? 'error'
+                                    : entry.violation_count > 0
+                                      ? 'warning'
+                                      : 'success'
+                                }
+                                sx={{ fontWeight: 800 }}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              {breakdownEntries.length === 0 ? (
+                                <Typography variant="caption" color="text.secondary">
+                                  Bersih
+                                </Typography>
+                              ) : (
+                                <Stack direction="row" sx={{ gap: 0.5, flexWrap: 'wrap' }}>
+                                  {breakdownEntries.map(([evt, count]) => (
+                                    <Chip
+                                      key={evt}
+                                      size="small"
+                                      variant="outlined"
+                                      label={`${evt}: ${count}`}
+                                    />
+                                  ))}
+                                </Stack>
+                              )}
+                            </TableCell>
+                            <TableCell align="right">
+                              {entry.percentage !== null
+                                ? `${Number(entry.percentage).toFixed(1)}%`
+                                : '-'}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </Box>
+              )}
             </Card>
           )}
         </Stack>

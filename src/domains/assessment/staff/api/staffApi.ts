@@ -243,6 +243,10 @@ export async function createExam(payload: {
   title: string;
   duration: number;
   is_active?: boolean;
+  require_fullscreen?: boolean;
+  disable_copy_paste?: boolean;
+  max_violations?: number;
+  auto_submit_on_violation?: boolean;
 }): Promise<Exam> {
   const res = await api.post<Exam>('/exams/', payload);
   return res.data;

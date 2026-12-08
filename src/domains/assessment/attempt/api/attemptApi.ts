@@ -4,7 +4,10 @@ import type {
   Attempt,
   AttemptQuestionSnapshot,
   AttemptResultResponse,
+  ExamProctoringSummaryItem,
   MyAttemptHistoryItem,
+  ProctoringEventRecordResponse,
+  ProctoringEventType,
   SaveAttemptResponsePayload,
   SavedAttemptResponseResult,
   SubmitAttemptResponse,
@@ -60,6 +63,30 @@ export async function getAttemptResult(
 ): Promise<AttemptResultResponse> {
   const response = await api.get<AttemptResultResponse>(
     `/attempts/${attemptId}/result/`,
+  );
+  return response.data;
+}
+
+export async function reportProctoringEvent(
+  attemptId: number,
+  payload: {
+    event_type: ProctoringEventType;
+    client_session_id?: string;
+    metadata?: Record<string, unknown>;
+  },
+): Promise<ProctoringEventRecordResponse> {
+  const response = await api.post<ProctoringEventRecordResponse>(
+    `/attempts/${attemptId}/proctoring-events/`,
+    payload,
+  );
+  return response.data;
+}
+
+export async function getExamProctoringSummary(
+  examId: number,
+): Promise<ExamProctoringSummaryItem[]> {
+  const response = await api.get<ExamProctoringSummaryItem[]>(
+    `/attempts/exams/${examId}/proctoring-summary/`,
   );
   return response.data;
 }
