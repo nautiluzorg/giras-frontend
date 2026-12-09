@@ -1,5 +1,7 @@
 # GIRAS Frontend (Assessment Suite Indonesia)
 
+> **Catatan terakhir diperbarui**: 2026-12-09 (`main`)
+
 Frontend React 19 + TypeScript + Vite 8 untuk platform tryout & asesmen digital **GIRAS** (CPNS SKD/SKB, UTBK-SNBT, Sekolah Kedinasan, dan SD/SMP/SMA). Terintegrasi penuh dengan `giras-backend` (Django 6.1 + DRF + JWT RBAC).
 
 ## Tech Stack
@@ -43,8 +45,8 @@ Frontend React 19 + TypeScript + Vite 8 untuk platform tryout & asesmen digital 
 src/
 ├── app/            Router (React.lazy), konfigurasi env, halaman publik, Dashboard & Profile
 ├── assets/         Aset gambar terkompresi WebP
-├── components/ui/  Komponen UI generik (LoadingState, ErrorState, PageHeader, MathText)
-├── core/           Axios JWT interceptor, authStore, AuthGuard, authApi
+├── components/ui/  Komponen UI generik (ErrorBoundary, ServerTablePagination, LoadingState, ErrorState, PageHeader, MathText)
+├── core/           Axios JWT interceptor (+ timeout 20s & X-Request-ID), pagination types, useDebouncedValue, authStore, AuthGuard, authApi
 ├── domains/
 │   ├── assessment/ Exam list/detail, CBT attempt + offline queue + proctoring, staff workspace
 │   └── billing/    Katalog API, OrdersPage, AdminOrdersPage, AdminBillingOpsPage
