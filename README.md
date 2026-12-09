@@ -66,9 +66,16 @@ VITE_API_BASE_URL=http://127.0.0.1:8000/api
 npm install
 npm run dev      # Jalankan dev server Vite (http://localhost:5173)
 npm run lint     # ESLint (React 19 + TypeScript)
-npm test         # Unit test Vitest (offline queue, attempt store, billing utils)
+npm test         # Unit test Vitest (16 tests: AuthGuard, apiError, AI presets, offline queue, attempt store, billing)
 npm run build    # Type-check (tsc -b) + Vite production build
 npm run preview  # Preview hasil build lokal
 ```
+
+## Pembaruan Robustness & UX
+- **Live Participant Dashboard (`/app`)**: Terhubung penuh ke `GET /api/attempts/dashboard-summary/` (tanpa data dummy), menampilkan tombol lanjut ujian aktif, KPI real, tren skor SVG, diagnostik subtes, paket aktif, dan papan peringkat terbaru.
+- **Anti-Crash & Ketahanan Jaringan**: Global React `ErrorBoundary`, Axios timeout (`20s`), penanganan ramah saat offline/timeout, serta pelampiran `X-Request-ID` pada pesan error 5xx.
+- **Server-Side Table Pagination**: Seluruh tabel data & bank soal memakai `ServerTablePagination` + pencarian server-side ter-debounce (`keepPreviousData`).
+- **AI Question Generator Standar Nasional**: 9 preset 1-klik (CPNS TWK/TIU/TKP 1–5, UTBK, Kedinasan, SD/SMP/SMA), pemilih kategori/bank soal, dan pratinjau KaTeX + skor bobot.
+- **Logout Revocation & UX**: Logout memanggil `POST /api/auth/logout/` untuk blacklist refresh token, form registrasi bebas jenjang seumur hidup, dan header kontras tinggi.
 
 Untuk deployment produksi bersama `giras-backend` via Docker Compose & Nginx, lihat [Dockerfile](Dockerfile), [nginx/default.conf](nginx/default.conf), dan `giras-backend/docs/DEPLOYMENT.md`.

@@ -7,12 +7,18 @@ import type {
   AttemptResultResponse,
   ExamProctoringSummaryItem,
   MyAttemptHistoryItem,
+  ParticipantDashboardSummary,
   ProctoringEventRecordResponse,
   ProctoringEventType,
   SaveAttemptResponsePayload,
   SavedAttemptResponseResult,
   SubmitAttemptResponse,
 } from '../types/attempt.types';
+
+export async function getParticipantDashboardSummary(): Promise<ParticipantDashboardSummary> {
+  const response = await api.get<ParticipantDashboardSummary>('/attempts/dashboard-summary/');
+  return response.data;
+}
 
 export async function getMyAttemptHistory(
   params?: PaginationParams & { status?: string },

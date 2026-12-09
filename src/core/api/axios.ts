@@ -10,6 +10,7 @@ interface RetryableConfig extends InternalAxiosRequestConfig {
 /** Shared HTTP transport with JWT Bearer auth and automatic 401 token refresh. */
 const api = axios.create({
   baseURL: env.apiBaseUrl,
+  timeout: 20_000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -35,7 +36,7 @@ async function refreshAccessToken(): Promise<string | null> {
     const response = await axios.post<{ access: string }>(
       `${env.apiBaseUrl}/auth/token/refresh/`,
       { refresh },
-      { headers: { 'Content-Type': 'application/json' } },
+      { timeout: 15_000, headers: { 'Content-Type': 'application/json' } },
     );
     const nextAccess = response.data.access;
     useAuthStore.getState().updateAccessToken(nextAccess);

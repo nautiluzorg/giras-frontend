@@ -91,3 +91,12 @@ export async function deactivateAccount(password: string): Promise<{ detail: str
   });
   return response.data;
 }
+
+export async function logoutSession(refreshToken: string | null): Promise<void> {
+  if (!refreshToken) return;
+  try {
+    await api.post('/auth/logout/', { refresh: refreshToken });
+  } catch {
+    // Best-effort server revocation; always clear local session regardless
+  }
+}

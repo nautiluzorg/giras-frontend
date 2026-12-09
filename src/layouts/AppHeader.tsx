@@ -18,6 +18,7 @@ import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
+import { logoutSession } from '@/core/auth/authApi';
 import { useAuthStore } from '@/core/auth/authStore';
 
 import { DRAWER_WIDTH } from './AppSidebar';
@@ -30,6 +31,7 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
+  const refreshToken = useAuthStore((state) => state.refreshToken);
   const clearAuth = useAuthStore((state) => state.clearAuth);
 
   const displayName = user?.profile?.full_name?.trim() || user?.username || 'Pengguna GIRAS';
@@ -42,7 +44,8 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
     .join('')
     .toUpperCase();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await logoutSession(refreshToken);
     clearAuth();
     queryClient.clear();
     navigate('/login', { replace: true });

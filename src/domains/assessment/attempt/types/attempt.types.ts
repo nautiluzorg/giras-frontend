@@ -188,3 +188,97 @@ export interface ExamProctoringSummaryItem {
   started_at: string;
   finished_at: string | null;
 }
+
+export interface DashboardLatestAttempt {
+  attempt_id: number;
+  exam_id: number;
+  exam_title: string;
+  category_code: string;
+  total_score: number;
+  max_score: number;
+  percentage: number;
+  is_passed: boolean | null;
+  finished_at: string | null;
+}
+
+export interface DashboardLatestRank {
+  rank: number;
+  total_participants: number;
+  percentile: number;
+  exam_title: string;
+}
+
+export interface DashboardScoreTrendItem {
+  attempt_id: number;
+  exam_title: string;
+  total_score: number;
+  max_score: number;
+  percentage: number;
+  is_passed: boolean | null;
+  finished_at: string | null;
+}
+
+export interface DashboardSectionDiagnostic {
+  section_code: string;
+  section_name: string;
+  attempts_count: number;
+  avg_percentage: number;
+  latest_score: number;
+  max_score: number;
+  passing_score: number | null;
+  passed_count: number;
+}
+
+export interface DashboardAvailableExam {
+  id: number;
+  title: string;
+  duration: number;
+  category_code: string;
+  is_free: boolean;
+  is_enrolled: boolean;
+}
+
+export interface DashboardActivePackage {
+  invoice_number: string;
+  package_id: number;
+  package_title: string;
+  exam_count: number;
+  duration_days: number;
+  paid_at: string;
+}
+
+export interface DashboardLeaderboardEntry {
+  rank: number;
+  attempt_id: number;
+  display_name: string;
+  total_score: number;
+  max_score: number;
+  percentage: number;
+  is_passed: boolean | null;
+  is_me: boolean;
+}
+
+export interface ParticipantDashboardSummary {
+  kpis: {
+    completed_attempts: number;
+    in_progress_attempts: number;
+    active_attempt_id: number | null;
+    active_attempt_exam_title: string;
+    passed_attempts: number;
+    average_percentage: number | null;
+    total_answered_questions: number;
+    total_correct_questions: number;
+    latest_attempt: DashboardLatestAttempt | null;
+    latest_rank: DashboardLatestRank | null;
+  };
+  score_trend: DashboardScoreTrendItem[];
+  section_diagnostics: DashboardSectionDiagnostic[];
+  available_exams: DashboardAvailableExam[];
+  active_packages: DashboardActivePackage[];
+  latest_leaderboard: {
+    exam_id: number;
+    exam_title: string;
+    total_participants: number;
+    entries: DashboardLeaderboardEntry[];
+  } | null;
+}
