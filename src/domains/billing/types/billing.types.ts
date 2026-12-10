@@ -1,9 +1,17 @@
+export type AssessmentStatus =
+  | 'OFFICIAL_REGULATION'
+  | 'PREPARATION_SIMULATION'
+  | 'INSTITUTIONAL_INTERNAL'
+  | 'ORGANIZATION_CUSTOM';
+
 export interface PackageExamSummary {
   id: number;
   title: string;
   duration: number;
   category_name: string;
   is_free: boolean;
+  assessment_status?: AssessmentStatus;
+  assessment_status_label?: string;
 }
 
 export interface TryoutPackage {
@@ -15,6 +23,12 @@ export interface TryoutPackage {
   description: string;
   category_code: string;
   category_name: string;
+  market_category_code?: string;
+  market_category_name?: string;
+  education_level_code?: string;
+  education_level_name?: string;
+  exam_type_code?: string;
+  exam_type_name?: string;
   badge: string;
   highlights: string[];
   price_idr: number;
@@ -23,6 +37,10 @@ export interface TryoutPackage {
   is_active?: boolean;
   is_free: boolean;
   is_featured: boolean;
+  assessment_status?: AssessmentStatus;
+  assessment_status_label?: string;
+  disclaimer_text?: string;
+  effective_disclaimer?: string;
   exam_count: number;
   is_owned: boolean;
   exams: PackageExamSummary[];
@@ -40,7 +58,13 @@ export interface VoucherPreview {
   total_idr: number;
 }
 
-export type OrderStatus = 'PENDING_PAYMENT' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'FAILED';
+export type OrderStatus =
+  | 'PENDING_PAYMENT'
+  | 'PAID'
+  | 'EXPIRED'
+  | 'CANCELLED'
+  | 'REFUNDED'
+  | 'FAILED';
 export type PaymentProviderType = 'MANUAL' | 'MIDTRANS' | 'FREE';
 
 export interface ManualTransferInstructions {

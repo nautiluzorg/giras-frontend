@@ -30,6 +30,7 @@ import LoadingState from '@/components/ui/LoadingState';
 import { usePageMeta } from '@/components/ui/usePageMeta';
 import { getApiErrorMessage } from '@/core/api/apiError';
 import { useAuthStore } from '@/core/auth/authStore';
+import { useCatalogTaxonomy } from '@/domains/assessment/catalog/hooks/useCatalogTaxonomy';
 import { listPackages } from '@/domains/billing/api/billingApi';
 import {
   PackageCheckoutDialog,
@@ -37,21 +38,11 @@ import {
 } from '@/domains/billing/components/CatalogDialogs';
 import { formatRupiah, type TryoutPackage } from '@/domains/billing/types/billing.types';
 
-const CATEGORY_FILTERS = [
-  { code: '', label: 'Semua Kategori' },
-  { code: 'CPNS', label: 'CPNS' },
-  { code: 'UTBK', label: 'UTBK-SNBT' },
-  { code: 'KEDINASAN', label: 'Kedinasan' },
-  { code: 'SMA', label: 'SMA' },
-  { code: 'SMP', label: 'SMP' },
-  { code: 'SD', label: 'SD' },
-];
-
 export default function ProductCatalogPage() {
   usePageMeta({
     title: 'Katalog Paket Tryout & Kode Akses',
     description:
-      'Pilih paket tryout gratis & intensif CPNS, UTBK-SNBT, Kedinasan, SD, SMP, SMA atau klaim kode akses sekolah & bimbel mitra GIRAS.',
+      'Pilih paket simulasi persiapan gratis & berbayar lintas jenjang dan kategori ujian, atau klaim kode akses institusi mitra GIRAS.',
   });
 
   const navigate = useNavigate();
@@ -59,32 +50,54 @@ export default function ProductCatalogPage() {
 
   const [search, setSearch] = useState('');
   const [categoryCode, setCategoryCode] = useState('');
+  const [educationLevelCode, setEducationLevelCode] = useState('');
   const [pricingFilter, setPricingFilter] = useState<'all' | 'free' | 'paid'>('all');
   const [selectedPackage, setSelectedPackage] = useState<TryoutPackage | null>(null);
   const [redeemOpen, setRedeemOpen] = useState(false);
 
+  const taxonomyQuery = useCatalogTaxonomy();
   const packagesQuery = useQuery({
     queryKey: ['billing-packages'],
     queryFn: () => listPackages(),
   });
 
+  const categoryFilters = useMemo(() => {
+    const dynamicCategories = taxonomyQuery.data?.exam_categories ?? [];
+    return [
+      { code: '', label: 'Semua Kategori' },
+      ...dynamicCategories.map((cat) => ({ code: cat.code.toUpperCase(), label: cat.name })),
+    ];
+  }, [taxonomyQuery.data?.exam_categories]);
+
+  const educationLevelFilters = useMemo(() => {
+    const dynamicLevels = taxonomyQuery.data?.education_levels ?? [];
+    return [
+      { code: '', label: 'Semua Jenjang' },
+      ...dynamicLevels.map((lvl) => ({ code: lvl.code.toUpperCase(), label: lvl.name })),
+    ];
+  }, [taxonomyQuery.data?.education_levels]);
+
   const filteredPackages = useMemo(() => {
     const list = packagesQuery.data ?? [];
     const q = search.trim().toLowerCase();
     return list.filter((pkg) => {
-      const matchCategory = !categoryCode || pkg.category_code.toUpperCase() === categoryCode;
+      const matchCategory =
+        !categoryCode || (pkg.category_code || '').toUpperCase() === categoryCode;
+      const matchLevel =
+        !educationLevelCode ||
+        (pkg.education_level_code || '').toUpperCase() === educationLevelCode;
       const matchPricing =
         pricingFilter === 'all' ||
         (pricingFilter === 'free' && pkg.is_free) ||
         (pricingFilter === 'paid' && !pkg.is_free);
       const matchSearch =
         !q ||
-        `${pkg.title} ${pkg.subtitle} ${pkg.category_name} ${pkg.code}`
+        `${pkg.title} ${pkg.subtitle} ${pkg.category_name} ${pkg.education_level_name ?? ''} ${pkg.code}`
           .toLowerCase()
           .includes(q);
-      return matchCategory && matchPricing && matchSearch;
+      return matchCategory && matchLevel && matchPricing && matchSearch;
     });
-  }, [categoryCode, packagesQuery.data, pricingFilter, search]);
+  }, [categoryCode, educationLevelCode, packagesQuery.data, pricingFilter, search]);
 
   const handleOpenCheckout = (pkg: TryoutPackage) => {
     if (!isAuthenticated) {
@@ -301,11 +314,11 @@ export default function ProductCatalogPage() {
           </Stack>
 
           <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', mt: 2 }}>
-            {CATEGORY_FILTERS.map((item) => {
+            {categoryFilters.map((item) => {
               const active = categoryCode === item.code;
               return (
                 <Chip
-                  key={item.code || 'ALL'}
+                  key={`cat-${item.code || 'ALL'}`}
                   label={item.label}
                   clickable
                   color={active ? 'primary' : 'default'}
@@ -316,6 +329,26 @@ export default function ProductCatalogPage() {
               );
             })}
           </Stack>
+
+          {educationLevelFilters.length > 1 && (
+            <Stack direction="row" sx={{ gap: 0.75, flexWrap: 'wrap', mt: 1.25 }}>
+              {educationLevelFilters.map((item) => {
+                const active = educationLevelCode === item.code;
+                return (
+                  <Chip
+                    key={`lvl-${item.code || 'ALL'}`}
+                    size="small"
+                    label={item.label}
+                    clickable
+                    color={active ? 'secondary' : 'default'}
+                    variant={active ? 'filled' : 'outlined'}
+                    onClick={() => setEducationLevelCode(item.code)}
+                    sx={{ fontWeight: 700 }}
+                  />
+                );
+              })}
+            </Stack>
+          )}
         </Paper>
 
         {packagesQuery.isLoading ? (
@@ -379,6 +412,15 @@ export default function ProductCatalogPage() {
                           sx={{ fontWeight: 700, fontSize: 11 }}
                         />
                       )}
+                      {pkg.assessment_status_label && (
+                        <Chip
+                          size="small"
+                          label={pkg.assessment_status_label}
+                          color="info"
+                          variant="outlined"
+                          sx={{ fontWeight: 700, fontSize: 11 }}
+                        />
+                      )}
                     </Stack>
                     {pkg.is_owned && (
                       <Chip
@@ -430,6 +472,15 @@ export default function ProductCatalogPage() {
                       Termasuk {pkg.exam_count} modul ujian • Masa aktif{' '}
                       {pkg.duration_days > 0 ? `${pkg.duration_days} hari` : 'Selamanya'}
                     </Typography>
+                    {pkg.effective_disclaimer && (
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ display: 'block', mt: 0.5, lineHeight: 1.4 }}
+                      >
+                        {pkg.effective_disclaimer}
+                      </Typography>
+                    )}
                   </Box>
                 </CardContent>
 

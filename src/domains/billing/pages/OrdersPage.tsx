@@ -47,13 +47,15 @@ import {
 
 function orderStatusMeta(status: OrderStatus): {
   label: string;
-  color: 'success' | 'warning' | 'error' | 'default';
+  color: 'success' | 'warning' | 'error' | 'secondary' | 'default';
 } {
   switch (status) {
     case 'PAID':
       return { label: 'Lunas • Aktif', color: 'success' };
     case 'PENDING_PAYMENT':
       return { label: 'Menunggu Pembayaran', color: 'warning' };
+    case 'REFUNDED':
+      return { label: 'Dana Dikembalikan (Refunded)', color: 'secondary' };
     case 'CANCELLED':
       return { label: 'Dibatalkan', color: 'default' };
     case 'EXPIRED':

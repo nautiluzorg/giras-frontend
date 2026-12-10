@@ -9,6 +9,7 @@ import {
   Chip,
   Divider,
   FormControlLabel,
+  MenuItem,
   Stack,
   Table,
   TableBody,
@@ -30,6 +31,7 @@ import { ADMIN_ROLES } from '@/core/auth/auth.types';
 import { useAuthStore, userHasAnyRole } from '@/core/auth/authStore';
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue';
 import { getExamProctoringSummary } from '@/domains/assessment/attempt/api/attemptApi';
+import { useCatalogTaxonomy } from '@/domains/assessment/catalog/hooks/useCatalogTaxonomy';
 import { useExams } from '@/domains/assessment/exam/hooks/useExams';
 
 import {
@@ -37,11 +39,20 @@ import {
   createExam,
   createExamRevision,
   downloadExamScoresCsv,
+  listExamBlueprints,
   listExamRevisions,
   listQuestionVersions,
   publishExamRevision,
   type CTTAnalysisRun,
 } from '../api/staffApi';
+import ExamSessionPanel from '../components/ExamSessionPanel';
+
+const ASSESSMENT_STATUS_OPTIONS = [
+  { value: 'SIMULATION_PREP', label: 'Simulasi Persiapan / Latihan' },
+  { value: 'REGULATION_BASED', label: 'Berbasis Regulasi / Kisi-Kisi' },
+  { value: 'INSTITUTION_INTERNAL', label: 'Ujian Internal Institusi' },
+  { value: 'ORG_CUSTOM', label: 'Asesmen Buatan Organisasi' },
+];
 
 export default function ExamManagementPage() {
   const queryClient = useQueryClient();
@@ -50,11 +61,19 @@ export default function ExamManagementPage() {
 
   const [title, setTitle] = useState('');
   const [duration, setDuration] = useState(60);
+  const [categoryId, setCategoryId] = useState('');
+  const [educationLevelId, setEducationLevelId] = useState('');
+  const [examTypeId, setExamTypeId] = useState('');
+  const [assessmentStatus, setAssessmentStatus] = useState('SIMULATION_PREP');
+  const [disclaimerText, setDisclaimerText] = useState('');
+  const [accessToken, setAccessToken] = useState('');
   const [requireFullscreen, setRequireFullscreen] = useState(false);
   const [disableCopyPaste, setDisableCopyPaste] = useState(true);
   const [maxViolations, setMaxViolations] = useState(0);
   const [autoSubmitOnViolation, setAutoSubmitOnViolation] = useState(false);
   const [selectedExamId, setSelectedExamId] = useState<number | null>(null);
+  const [selectedBlueprintId, setSelectedBlueprintId] = useState('');
+  const [blueprintSeed, setBlueprintSeed] = useState('');
   const [selectedQuestionIds, setSelectedQuestionIds] = useState<number[]>([]);
   const [cttReport, setCttReport] = useState<CTTAnalysisRun | null>(null);
   const [feedback, setFeedback] = useState<{ severity: 'success' | 'error'; text: string } | null>(
@@ -74,6 +93,12 @@ export default function ExamManagementPage() {
   const debouncedProcSearch = useDebouncedValue(procSearch.trim());
 
   const examsQuery = useExams();
+  const taxonomyQuery = useCatalogTaxonomy();
+  const blueprintsQuery = useQuery({
+    queryKey: ['staff-exam-blueprints'],
+    queryFn: () => listExamBlueprints({ is_active: true, page_size: 100 }),
+  });
+  const activeBlueprints = blueprintsQuery.data?.results ?? [];
   const selectedExam = examsQuery.data?.find((item) => item.id === selectedExamId) ?? null;
   const revisionsQuery = useQuery({
     queryKey: ['exam-revisions', selectedExamId],
@@ -112,6 +137,12 @@ export default function ExamManagementPage() {
     mutationFn: createExam,
     onSuccess: (exam) => {
       setTitle('');
+      setCategoryId('');
+      setEducationLevelId('');
+      setExamTypeId('');
+      setAssessmentStatus('SIMULATION_PREP');
+      setDisclaimerText('');
+      setAccessToken('');
       setSelectedExamId(exam.id);
       setFeedback({ severity: 'success', text: `Exam "${exam.title}" berhasil dibuat.` });
       queryClient.invalidateQueries({ queryKey: ['exams'] });
@@ -124,11 +155,21 @@ export default function ExamManagementPage() {
   });
 
   const createRevisionMutation = useMutation({
-    mutationFn: (examId: number) => createExamRevision(examId),
+    mutationFn: ({
+      examId,
+      blueprint_id,
+      seed,
+    }: {
+      examId: number;
+      blueprint_id?: number;
+      seed?: number;
+    }) => createExamRevision(examId, { blueprint_id, seed }),
     onSuccess: (rev) => {
       setFeedback({
         severity: 'success',
-        text: `Draft Revision #${rev.revision_number} berhasil dibuat.`,
+        text: rev.blueprint
+          ? `Draft Revision #${rev.revision_number} berhasil digenerate dari Blueprint #${rev.blueprint} (${rev.item_count} soal).`
+          : `Draft Revision #${rev.revision_number} berhasil dibuat.`,
       });
       queryClient.invalidateQueries({ queryKey: ['exam-revisions', selectedExamId] });
     },
@@ -143,7 +184,9 @@ export default function ExamManagementPage() {
     mutationFn: (revisionId: number) =>
       publishExamRevision(
         revisionId,
-        selectedQuestionIds.map((id) => ({ question_version_id: id, weight: '1.000' })),
+        selectedQuestionIds.length > 0
+          ? selectedQuestionIds.map((id) => ({ question_version_id: id, weight: '1.000' }))
+          : undefined,
       ),
     onSuccess: (rev) => {
       setSelectedQuestionIds([]);
@@ -182,6 +225,12 @@ export default function ExamManagementPage() {
     createExamMutation.mutate({
       title: title.trim(),
       duration,
+      category: categoryId ? Number(categoryId) : undefined,
+      education_level: educationLevelId ? Number(educationLevelId) : undefined,
+      exam_type: examTypeId ? Number(examTypeId) : undefined,
+      assessment_status: assessmentStatus,
+      disclaimer_text: disclaimerText.trim() || undefined,
+      access_token: accessToken.trim() || undefined,
       require_fullscreen: requireFullscreen,
       disable_copy_paste: disableCopyPaste,
       max_violations: maxViolations,
@@ -262,6 +311,75 @@ export default function ExamManagementPage() {
                     required
                     value={duration}
                     onChange={(e) => setDuration(Math.max(1, Number(e.target.value) || 30))}
+                  />
+                  <TextField
+                    select
+                    size="small"
+                    label="Kategori Ujian"
+                    value={categoryId}
+                    onChange={(e) => setCategoryId(e.target.value)}
+                  >
+                    <MenuItem value="">— Opsional —</MenuItem>
+                    {(taxonomyQuery.data?.exam_categories ?? []).map((cat) => (
+                      <MenuItem key={cat.id} value={String(cat.id)}>
+                        {cat.name}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  <TextField
+                    select
+                    size="small"
+                    label="Jenjang Pendidikan"
+                    value={educationLevelId}
+                    onChange={(e) => setEducationLevelId(e.target.value)}
+                  >
+                    <MenuItem value="">— Opsional —</MenuItem>
+                    {(taxonomyQuery.data?.education_levels ?? []).map((lvl) => (
+                      <MenuItem key={lvl.id} value={String(lvl.id)}>
+                        {lvl.name}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  <TextField
+                    select
+                    size="small"
+                    label="Tipe Asesmen"
+                    value={examTypeId}
+                    onChange={(e) => setExamTypeId(e.target.value)}
+                  >
+                    <MenuItem value="">— Opsional —</MenuItem>
+                    {(taxonomyQuery.data?.exam_types ?? []).map((et) => (
+                      <MenuItem key={et.id} value={String(et.id)}>
+                        {et.name}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  <TextField
+                    select
+                    size="small"
+                    label="Status Paket (Kepatuhan Label)"
+                    value={assessmentStatus}
+                    onChange={(e) => setAssessmentStatus(e.target.value)}
+                  >
+                    {ASSESSMENT_STATUS_OPTIONS.map((opt) => (
+                      <MenuItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  <TextField
+                    size="small"
+                    label="Disclaimer Khusus (Opsional)"
+                    placeholder="Kosongkan untuk disclaimer baku"
+                    value={disclaimerText}
+                    onChange={(e) => setDisclaimerText(e.target.value)}
+                  />
+                  <TextField
+                    size="small"
+                    label="Token Akses Ujian (Opsional)"
+                    placeholder="Kosongkan jika tanpa token"
+                    value={accessToken}
+                    onChange={(e) => setAccessToken(e.target.value)}
                   />
                   <Divider />
                   <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary' }}>
@@ -385,16 +503,63 @@ export default function ExamManagementPage() {
                     </Button>
                     {isAdmin && (
                       <Button
-                        variant="outlined"
+                        variant="contained"
                         size="small"
-                        onClick={() => createRevisionMutation.mutate(selectedExamId)}
+                        onClick={() =>
+                          createRevisionMutation.mutate({
+                            examId: selectedExamId,
+                            blueprint_id: selectedBlueprintId
+                              ? Number(selectedBlueprintId)
+                              : undefined,
+                            seed:
+                              selectedBlueprintId && blueprintSeed.trim() !== ''
+                                ? Number(blueprintSeed)
+                                : undefined,
+                          })
+                        }
                         disabled={createRevisionMutation.isPending}
                       >
-                        + Buat Draft Revision Baru
+                        {selectedBlueprintId
+                          ? '+ Generate Revision dari Blueprint'
+                          : '+ Buat Draft Revision Kosong'}
                       </Button>
                     )}
                   </Stack>
                 </Stack>
+
+                {isAdmin && activeBlueprints.length > 0 && (
+                  <Stack
+                    direction={{ xs: 'column', sm: 'row' }}
+                    spacing={1.5}
+                    sx={{ p: 1.5, borderRadius: 2, bgcolor: '#f8faff', border: '1px solid #dbeafe' }}
+                  >
+                    <TextField
+                      select
+                      size="small"
+                      label="Assessment Blueprint (Opsional)"
+                      value={selectedBlueprintId}
+                      onChange={(e) => setSelectedBlueprintId(e.target.value)}
+                      sx={{ flex: 1 }}
+                    >
+                      <MenuItem value="">Tanpa Blueprint (Pilih soal manual)</MenuItem>
+                      {activeBlueprints.map((bp) => (
+                        <MenuItem key={bp.id} value={String(bp.id)}>
+                          {bp.code} • {bp.name} ({bp.rules.length} aturan)
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                    {selectedBlueprintId && (
+                      <TextField
+                        size="small"
+                        type="number"
+                        label="Seed Acak (Opsional)"
+                        value={blueprintSeed}
+                        onChange={(e) => setBlueprintSeed(e.target.value)}
+                        sx={{ width: { sm: 170 } }}
+                      />
+                    )}
+                  </Stack>
+                )}
 
                 {revisionsQuery.isLoading ? (
                   <LoadingState message="Memuat revisions..." />
@@ -429,6 +594,14 @@ export default function ExamManagementPage() {
                               }
                             />
                             <Chip size="small" variant="outlined" label={`${rev.item_count} soal`} />
+                            {rev.blueprint && (
+                              <Chip
+                                size="small"
+                                color="info"
+                                variant="outlined"
+                                label={`Blueprint #${rev.blueprint}`}
+                              />
+                            )}
                           </Stack>
 
                           <Stack direction="row" spacing={1}>
@@ -438,11 +611,13 @@ export default function ExamManagementPage() {
                                 variant="contained"
                                 disabled={
                                   publishRevisionMutation.isPending ||
-                                  selectedQuestionIds.length === 0
+                                  (selectedQuestionIds.length === 0 && rev.item_count === 0)
                                 }
                                 onClick={() => publishRevisionMutation.mutate(rev.id)}
                               >
-                                Publish ({selectedQuestionIds.length} soal dipilih)
+                                {selectedQuestionIds.length > 0
+                                  ? `Publish (${selectedQuestionIds.length} soal dipilih)`
+                                  : `Publish (${rev.item_count} soal blueprint)`}
                               </Button>
                             )}
                             {isAdmin && rev.status === 'PUBLISHED' && (
@@ -563,6 +738,14 @@ export default function ExamManagementPage() {
                 </TableBody>
               </Table>
             </Card>
+          )}
+
+          {selectedExamId && (
+            <ExamSessionPanel
+              examId={selectedExamId}
+              isAdmin={isAdmin}
+              onFeedback={setFeedback}
+            />
           )}
 
           {selectedExamId && (

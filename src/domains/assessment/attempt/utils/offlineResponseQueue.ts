@@ -50,9 +50,13 @@ export function enqueuePendingResponse(
   payload: SaveAttemptResponsePayload,
 ): Record<number, SaveAttemptResponsePayload> {
   const current = loadPendingResponses(attemptId);
+  const existing = current[payload.item_id];
+  const merged: SaveAttemptResponsePayload = existing
+    ? { ...existing, ...payload }
+    : payload;
   const next: Record<number, SaveAttemptResponsePayload> = {
     ...current,
-    [payload.item_id]: payload,
+    [payload.item_id]: merged,
   };
   persistPendingResponses(attemptId, next);
   return next;

@@ -14,6 +14,7 @@ export interface Attempt {
   id: number;
   exam: number;
   assessment_revision: number | null;
+  exam_session?: number | null;
   participant_id: number | null;
   status: AttemptStatus;
   started_at: string;
@@ -23,6 +24,12 @@ export interface Attempt {
   violation_count?: number;
 }
 
+export interface StartAttemptOptions {
+  access_token?: string;
+  session_id?: number | null;
+  resume_if_active?: boolean;
+}
+
 export interface AttemptSectionInfo {
   id: number;
   code: string;
@@ -30,6 +37,8 @@ export interface AttemptSectionInfo {
   section_order: number;
   duration_minutes: number | null;
   passing_score: string | null;
+  scoring_method?: 'STANDARD' | 'OPTION_SCORE' | 'PENALTY';
+  penalty_per_wrong?: string;
 }
 
 export interface AttemptStimulusInfo {
@@ -51,6 +60,7 @@ export interface AttemptSavedResponse {
   selected_option_id: number | null;
   selected_option_ids: number[];
   answer_text: string;
+  is_marked_for_review?: boolean;
   answered_at: string;
 }
 
@@ -72,6 +82,7 @@ export interface SaveAttemptResponsePayload {
   selected_option_id?: number | null;
   selected_option_ids?: number[] | null;
   answer_text?: string;
+  is_marked_for_review?: boolean;
 }
 
 export interface SavedAttemptResponseResult {
@@ -81,6 +92,7 @@ export interface SavedAttemptResponseResult {
   selected_option: number | null;
   selected_option_ids: number[];
   answer_text: string;
+  is_marked_for_review?: boolean;
   answered_at: string;
 }
 
@@ -112,17 +124,50 @@ export interface SubmitAttemptResponse {
   section_scores: AttemptSectionScore[];
 }
 
+export interface DiagnosticMetricBase {
+  total_items: number;
+  answered_items: number;
+  correct_items: number;
+  total_score: number;
+  max_score: number;
+  percentage: number;
+  accuracy_percentage: number;
+}
+
+export interface SubjectDiagnosticItem extends DiagnosticMetricBase {
+  subject_id: number;
+  subject_code: string;
+  subject_name: string;
+}
+
+export interface TopicDiagnosticItem extends DiagnosticMetricBase {
+  topic_id: number;
+  topic_name: string;
+  subject_id: number;
+  subject_name: string;
+}
+
+export interface CompetencyDiagnosticItem extends DiagnosticMetricBase {
+  competency_id: number;
+  competency_code: string;
+  competency_name: string;
+}
+
 export interface AttemptResultItem {
   item_id: number;
   question_order: number;
   section_code: string | null;
   section_name: string | null;
+  subject_name?: string | null;
+  topic_name?: string | null;
+  competency_names?: string[];
   question_type: QuestionType;
   question_text: string;
   weight: string;
   selected_option_id: number | null;
   selected_option_ids: number[];
   answer_text: string;
+  is_marked_for_review?: boolean;
   is_correct: boolean | null;
   score: string;
   graded_at: string | null;
@@ -134,7 +179,26 @@ export interface AttemptResultResponse {
   attempt: Attempt;
   score: AttemptScore;
   section_scores: AttemptSectionScore[];
+  subject_diagnostics?: SubjectDiagnosticItem[];
+  topic_diagnostics?: TopicDiagnosticItem[];
+  competency_diagnostics?: CompetencyDiagnosticItem[];
   items: AttemptResultItem[];
+}
+
+export type QuestionIssueType =
+  | 'TYPO'
+  | 'WRONG_KEY'
+  | 'AMBIGUOUS'
+  | 'EXPLANATION_ERROR'
+  | 'MEDIA_BROKEN'
+  | 'SOURCE_COPYRIGHT'
+  | 'OTHER';
+
+export interface ReportQuestionIssuePayload {
+  attempt_id: number;
+  assessment_item_id: number;
+  issue_type: QuestionIssueType;
+  description: string;
 }
 
 export interface MyAttemptHistoryItem {
@@ -273,6 +337,10 @@ export interface ParticipantDashboardSummary {
   };
   score_trend: DashboardScoreTrendItem[];
   section_diagnostics: DashboardSectionDiagnostic[];
+  subject_diagnostics?: SubjectDiagnosticItem[];
+  topic_diagnostics?: TopicDiagnosticItem[];
+  competency_diagnostics?: CompetencyDiagnosticItem[];
+  weakest_topics?: TopicDiagnosticItem[];
   available_exams: DashboardAvailableExam[];
   active_packages: DashboardActivePackage[];
   latest_leaderboard: {

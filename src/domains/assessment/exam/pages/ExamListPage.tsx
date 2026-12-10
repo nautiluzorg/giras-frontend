@@ -23,33 +23,58 @@ import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
 import { getApiErrorMessage } from '@/core/api/apiError';
 
+import { useCatalogTaxonomy } from '@/domains/assessment/catalog/hooks/useCatalogTaxonomy';
+
 import ExamCard from '../components/ExamCard';
+import StartExamDialog from '../components/StartExamDialog';
+import { extractActiveAttemptConflict } from '../utils/startAttemptConflict';
 import { useStartAttempt } from '../../attempt/hooks/useStartAttempts';
 import { useExams } from '../hooks/useExams';
 import type { Exam } from '../types/exam.types';
 
-const CATEGORY_CHIPS = [
-  { code: '', label: 'Semua' },
-  { code: 'CPNS', label: 'CPNS' },
-  { code: 'UTBK', label: 'UTBK-SNBT' },
-  { code: 'KEDINASAN', label: 'Kedinasan' },
-  { code: 'SD', label: 'SD' },
-  { code: 'SMP', label: 'SMP' },
-  { code: 'SMA', label: 'SMA' },
-];
+interface StartDialogState {
+  exam: Exam;
+  mode: 'token' | 'resume';
+  activeAttemptId?: number | null;
+  conflictMessage?: string | null;
+  errorMessage?: string | null;
+}
 
 export default function ExamListPage() {
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedEducationLevel, setSelectedEducationLevel] = useState('');
   const [startingExamId, setStartingExamId] = useState<number | null>(null);
+  const [startDialog, setStartDialog] = useState<StartDialogState | null>(null);
   const navigate = useNavigate();
   const startAttemptMutation = useStartAttempt();
+
+  const taxonomyQuery = useCatalogTaxonomy();
+
+  const categoryChips = useMemo(() => {
+    const items = taxonomyQuery.data?.exam_categories ?? [];
+    return [
+      { code: '', label: 'Semua Kategori' },
+      ...items.map((cat) => ({ code: cat.code, label: cat.name })),
+    ];
+  }, [taxonomyQuery.data?.exam_categories]);
+
+  const educationLevelChips = useMemo(() => {
+    const items = taxonomyQuery.data?.education_levels ?? [];
+    return [
+      { code: '', label: 'Semua Jenjang' },
+      ...items.map((lvl) => ({ code: lvl.code, label: lvl.name })),
+    ];
+  }, [taxonomyQuery.data?.education_levels]);
 
   const {
     data: exams,
     isLoading,
     isError,
-  } = useExams(selectedCategory || undefined);
+  } = useExams({
+    category: selectedCategory || undefined,
+    education_level: selectedEducationLevel || undefined,
+  });
 
   const visibleExams = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -63,17 +88,50 @@ export default function ExamListPage() {
     );
   }, [exams, query]);
 
-  const handleStartExam = (exam: Exam) => {
+  const runStartAttempt = (
+    exam: Exam,
+    options?: { access_token?: string; resume_if_active?: boolean },
+  ) => {
     setStartingExamId(exam.id);
+    startAttemptMutation.mutate(
+      { examId: exam.id, ...options },
+      {
+        onSuccess: (attempt) => {
+          setStartDialog(null);
+          navigate(`/attempts/${attempt.id}`);
+        },
+        onError: (error) => {
+          const conflict = extractActiveAttemptConflict(error);
+          if (conflict) {
+            setStartDialog({
+              exam,
+              mode: 'resume',
+              activeAttemptId: conflict.activeAttemptId,
+              conflictMessage: conflict.detail,
+              errorMessage: null,
+            });
+            return;
+          }
+          const message =
+            getApiErrorMessage(
+              error,
+              'Gagal memulai ujian. Pastikan tryout sudah dipublish dan Anda memiliki akses.',
+            ) ?? 'Gagal memulai ujian.';
+          setStartDialog((prev) => (prev ? { ...prev, errorMessage: message } : prev));
+        },
+        onSettled: () => {
+          setStartingExamId(null);
+        },
+      },
+    );
+  };
 
-    startAttemptMutation.mutate(exam.id, {
-      onSuccess: (attempt) => {
-        navigate(`/attempts/${attempt.id}`);
-      },
-      onSettled: () => {
-        setStartingExamId(null);
-      },
-    });
+  const handleStartExam = (exam: Exam) => {
+    if (exam.requires_token) {
+      setStartDialog({ exam, mode: 'token', errorMessage: null });
+      return;
+    }
+    runStartAttempt(exam);
   };
 
   return (
@@ -148,11 +206,11 @@ export default function ExamListPage() {
           />
 
           <Stack direction="row" spacing={1} sx={{ mt: 2, flexWrap: 'wrap', gap: 1 }}>
-            {CATEGORY_CHIPS.map((item) => {
+            {categoryChips.map((item) => {
               const active = selectedCategory === item.code;
               return (
                 <Chip
-                  key={item.code || 'ALL'}
+                  key={`cat-${item.code || 'ALL'}`}
                   label={item.label}
                   clickable
                   onClick={() => setSelectedCategory(item.code)}
@@ -164,7 +222,27 @@ export default function ExamListPage() {
             })}
           </Stack>
 
-          {startAttemptMutation.isError && (
+          {educationLevelChips.length > 1 && (
+            <Stack direction="row" spacing={1} sx={{ mt: 1.25, flexWrap: 'wrap', gap: 0.75 }}>
+              {educationLevelChips.map((item) => {
+                const active = selectedEducationLevel === item.code;
+                return (
+                  <Chip
+                    key={`lvl-${item.code || 'ALL'}`}
+                    size="small"
+                    label={item.label}
+                    clickable
+                    onClick={() => setSelectedEducationLevel(item.code)}
+                    color={active ? 'secondary' : 'default'}
+                    variant={active ? 'filled' : 'outlined'}
+                    sx={{ fontWeight: 700, bgcolor: active ? undefined : '#fff' }}
+                  />
+                );
+              })}
+            </Stack>
+          )}
+
+          {startAttemptMutation.isError && !startDialog && (
             <Alert severity="error" sx={{ mt: 2 }}>
               {getApiErrorMessage(
                 startAttemptMutation.error,
@@ -245,6 +323,30 @@ export default function ExamListPage() {
           </Box>
         </Container>
       </Box>
+
+      <StartExamDialog
+        open={Boolean(startDialog)}
+        exam={startDialog?.exam ?? null}
+        mode={startDialog?.mode ?? 'token'}
+        activeAttemptId={startDialog?.activeAttemptId}
+        conflictMessage={startDialog?.conflictMessage}
+        errorMessage={startDialog?.errorMessage}
+        isSubmitting={startAttemptMutation.isPending}
+        onClose={() => setStartDialog(null)}
+        onSubmitToken={(accessToken) => {
+          if (startDialog?.exam) {
+            runStartAttempt(startDialog.exam, { access_token: accessToken });
+          }
+        }}
+        onResumeAttempt={(accessToken) => {
+          if (startDialog?.exam) {
+            runStartAttempt(startDialog.exam, {
+              resume_if_active: true,
+              access_token: accessToken,
+            });
+          }
+        }}
+      />
     </Box>
   );
 }

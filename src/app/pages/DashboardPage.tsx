@@ -115,9 +115,9 @@ function HeroBanner({ summary }: { summary: ParticipantDashboardSummary }) {
   const displayName = user?.profile?.full_name?.trim() || user?.username || 'Pejuang GIRAS';
   const targetCode = user?.profile?.target_assessment;
   const targetLabel =
-    !targetCode || targetCode === 'GENERAL'
-      ? 'Semua Jenjang (SD • SMP • SMA • UTBK • Kedinasan • CPNS)'
-      : targetCode;
+    user?.profile?.target_exam_category_name ||
+    user?.profile?.education_level_name ||
+    (!targetCode || targetCode === 'GENERAL' ? 'Semua Jenjang & Kategori Aktif' : targetCode);
   const { kpis } = summary;
 
   return (
@@ -705,6 +705,11 @@ function ProgressCard({ summary }: { summary: ParticipantDashboardSummary }) {
 function DiagnosticCard({ summary }: { summary: ParticipantDashboardSummary }) {
   const sections = summary.section_diagnostics;
   const weakest = sections[0];
+  const weakestTopics =
+    (summary.weakest_topics && summary.weakest_topics.length > 0
+      ? summary.weakest_topics
+      : summary.topic_diagnostics?.slice(0, 4)) ?? [];
+  const competencies = summary.competency_diagnostics ?? [];
 
   return (
     <Paper elevation={0} sx={{ p: { xs: 2.5, md: 3 }, borderRadius: 4, border: '1px solid #e2e8f0' }}>
@@ -720,94 +725,183 @@ function DiagnosticCard({ summary }: { summary: ParticipantDashboardSummary }) {
         <Box>
           <Typography variant="h6" sx={{ display: 'flex', alignItems: 'center', gap: 1, fontWeight: 800 }}>
             <PsychologyOutlinedIcon sx={{ color: blue }} />
-            Diagnostik Penguasaan Subtes / Seksi
+            Diagnostik Penguasaan Subtes &amp; Topik
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Akurasi nyata per bagian ujian (TWK, TIU, TKP, Literasi, Numerasi, dll.).
+            Akurasi nyata per bagian ujian, topik materi, dan kompetensi dari riwayat tryout Anda.
           </Typography>
         </Box>
       </Box>
 
-      {sections.length === 0 ? (
+      {sections.length === 0 && weakestTopics.length === 0 ? (
         <Alert severity="info" sx={{ mt: 2.5, borderRadius: 3 }}>
-          Diagnostik per subtes akan tampil otomatis setelah Anda menyelesaikan tryout yang memiliki
-          seksi penilaian (seperti SKD CPNS TWK/TIU/TKP atau UTBK-SNBT).
+          Diagnostik per subtes dan topik akan tampil otomatis setelah Anda menyelesaikan tryout.
         </Alert>
       ) : (
         <>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
-              gap: 1.5,
-              mt: 2.5,
-            }}
-          >
-            {sections.map((sec) => {
-              const needsDrilling = sec.avg_percentage < 70;
-              return (
-                <Box
-                  key={`${sec.section_code}-${sec.section_name}`}
-                  sx={{
-                    p: 1.75,
-                    borderRadius: 3,
-                    bgcolor: needsDrilling ? '#fff1f2' : surfaceLow,
-                    border: '1px solid',
-                    borderColor: needsDrilling ? '#fecdd3' : '#dbeafe',
-                  }}
-                >
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 800 }}>
-                      {sec.section_name}
-                    </Typography>
-                    <Typography
-                      variant="body2"
-                      sx={{ fontWeight: 900, color: needsDrilling ? '#b91c1c' : blue }}
-                    >
-                      {sec.avg_percentage}%
-                    </Typography>
-                  </Box>
-                  <LinearProgress
-                    variant="determinate"
-                    value={Math.min(100, Math.max(0, sec.avg_percentage))}
-                    sx={{
-                      mt: 1,
-                      height: 7,
-                      borderRadius: 99,
-                      bgcolor: '#e2e8f0',
-                      '& .MuiLinearProgress-bar': {
-                        bgcolor: needsDrilling ? '#dc2626' : blue,
-                        borderRadius: 99,
-                      },
-                    }}
-                  />
+          {sections.length > 0 && (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
+                gap: 1.5,
+                mt: 2.5,
+              }}
+            >
+              {sections.map((sec) => {
+                const needsDrilling = sec.avg_percentage < 70;
+                return (
                   <Box
+                    key={`${sec.section_code}-${sec.section_name}`}
                     sx={{
-                      mt: 0.75,
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      fontSize: 11,
-                      color: '#475569',
+                      p: 1.75,
+                      borderRadius: 3,
+                      bgcolor: needsDrilling ? '#fff1f2' : surfaceLow,
+                      border: '1px solid',
+                      borderColor: needsDrilling ? '#fecdd3' : '#dbeafe',
                     }}
                   >
-                    <span>
-                      Skor terakhir: <strong>{Math.round(sec.latest_score)}</strong> /{' '}
-                      {Math.round(sec.max_score)}
-                    </span>
-                    {needsDrilling && (
-                      <Box sx={{ color: '#b91c1c', display: 'flex', alignItems: 'center', gap: 0.4, fontWeight: 700 }}>
-                        <WarningAmberOutlinedIcon sx={{ fontSize: 14 }} />
-                        Perlu latihan
-                      </Box>
-                    )}
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 800 }}>
+                        {sec.section_name}
+                      </Typography>
+                      <Typography
+                        variant="body2"
+                        sx={{ fontWeight: 900, color: needsDrilling ? '#b91c1c' : blue }}
+                      >
+                        {sec.avg_percentage}%
+                      </Typography>
+                    </Box>
+                    <LinearProgress
+                      variant="determinate"
+                      value={Math.min(100, Math.max(0, sec.avg_percentage))}
+                      sx={{
+                        mt: 1,
+                        height: 7,
+                        borderRadius: 99,
+                        bgcolor: '#e2e8f0',
+                        '& .MuiLinearProgress-bar': {
+                          bgcolor: needsDrilling ? '#dc2626' : blue,
+                          borderRadius: 99,
+                        },
+                      }}
+                    />
+                    <Box
+                      sx={{
+                        mt: 0.75,
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        fontSize: 11,
+                        color: '#475569',
+                      }}
+                    >
+                      <span>
+                        Skor terakhir: <strong>{Math.round(sec.latest_score)}</strong> /{' '}
+                        {Math.round(sec.max_score)}
+                      </span>
+                      {needsDrilling && (
+                        <Box sx={{ color: '#b91c1c', display: 'flex', alignItems: 'center', gap: 0.4, fontWeight: 700 }}>
+                          <WarningAmberOutlinedIcon sx={{ fontSize: 14 }} />
+                          Perlu latihan
+                        </Box>
+                      )}
+                    </Box>
                   </Box>
-                </Box>
-              );
-            })}
-          </Box>
+                );
+              })}
+            </Box>
+          )}
 
-          {weakest && (
+          {weakestTopics.length > 0 && (
+            <Box sx={{ mt: 2.5 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1.25 }}>
+                Topik yang Perlu Ditingkatkan
+              </Typography>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
+                  gap: 1.25,
+                }}
+              >
+                {weakestTopics.map((topic) => {
+                  const pct = Math.min(100, Math.max(0, Number(topic.percentage) || 0));
+                  const needsFocus = pct < 70;
+                  return (
+                    <Box
+                      key={`dash-topic-${topic.topic_id}`}
+                      sx={{
+                        p: 1.5,
+                        borderRadius: 2.5,
+                        bgcolor: needsFocus ? '#fff7ed' : '#f8fafc',
+                        border: '1px solid',
+                        borderColor: needsFocus ? '#fed7aa' : '#e2e8f0',
+                      }}
+                    >
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 800 }}>
+                            {topic.topic_name}
+                          </Typography>
+                          {topic.subject_name && (
+                            <Typography variant="caption" color="text.secondary">
+                              {topic.subject_name}
+                            </Typography>
+                          )}
+                        </Box>
+                        <Typography
+                          variant="body2"
+                          sx={{ fontWeight: 900, color: needsFocus ? '#c2410c' : blue }}
+                        >
+                          {pct.toFixed(0)}%
+                        </Typography>
+                      </Box>
+                      <LinearProgress
+                        variant="determinate"
+                        value={pct}
+                        sx={{
+                          mt: 0.75,
+                          height: 6,
+                          borderRadius: 99,
+                          bgcolor: '#e2e8f0',
+                          '& .MuiLinearProgress-bar': {
+                            bgcolor: needsFocus ? '#ea580c' : blue,
+                            borderRadius: 99,
+                          },
+                        }}
+                      />
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                        Benar {topic.correct_items} / {topic.total_items} soal
+                      </Typography>
+                    </Box>
+                  );
+                })}
+              </Box>
+            </Box>
+          )}
+
+          {competencies.length > 0 && (
+            <Box sx={{ mt: 2 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, display: 'block', mb: 0.75 }}>
+                Ringkasan Kompetensi
+              </Typography>
+              <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', gap: 0.75 }}>
+                {competencies.slice(0, 6).map((comp) => (
+                  <Chip
+                    key={`dash-comp-${comp.competency_id}`}
+                    size="small"
+                    variant="outlined"
+                    color={Number(comp.percentage) < 70 ? 'warning' : 'primary'}
+                    label={`${comp.competency_name} (${Number(comp.percentage).toFixed(0)}%)`}
+                    sx={{ fontWeight: 700 }}
+                  />
+                ))}
+              </Stack>
+            </Box>
+          )}
+
+          {(weakest || weakestTopics[0]) && (
             <Box
               sx={{
                 mt: 3,
@@ -826,9 +920,25 @@ function DiagnosticCard({ summary }: { summary: ParticipantDashboardSummary }) {
                   Rekomendasi Fokus Latihan Anda
                 </Typography>
                 <Typography sx={{ mt: 0.5, color: '#eff6ff', fontSize: 13, lineHeight: 1.6 }}>
-                  Subtes dengan rata-rata terendah saat ini adalah{' '}
-                  <strong>{weakest.section_name}</strong> ({weakest.avg_percentage}%). Ulangi
-                  latihan pada subtes tersebut untuk mendongkrak peluang kelulusan.
+                  {weakestTopics[0] ? (
+                    <>
+                      Topik dengan penguasaan terendah saat ini adalah{' '}
+                      <strong>{weakestTopics[0].topic_name}</strong> ({Number(weakestTopics[0].percentage).toFixed(0)}%).
+                      {weakest ? (
+                        <>
+                          {' '}
+                          Pada level subtes, fokuskan juga latihan di <strong>{weakest.section_name}</strong> (
+                          {weakest.avg_percentage}%).
+                        </>
+                      ) : null}
+                    </>
+                  ) : (
+                    <>
+                      Subtes dengan rata-rata terendah saat ini adalah{' '}
+                      <strong>{weakest.section_name}</strong> ({weakest.avg_percentage}%). Ulangi
+                      latihan pada subtes tersebut untuk meningkatkan kesiapan Anda.
+                    </>
+                  )}
                 </Typography>
                 <Button
                   component={Link}

@@ -10,8 +10,10 @@ import type {
   ParticipantDashboardSummary,
   ProctoringEventRecordResponse,
   ProctoringEventType,
+  ReportQuestionIssuePayload,
   SaveAttemptResponsePayload,
   SavedAttemptResponseResult,
+  StartAttemptOptions,
   SubmitAttemptResponse,
 } from '../types/attempt.types';
 
@@ -39,8 +41,31 @@ export async function getAttempt(attemptId: number): Promise<Attempt> {
   return response.data;
 }
 
-export async function startAttempt(examId: number): Promise<Attempt> {
-  const response = await api.post<Attempt>(`/attempts/exams/${examId}/start/`, {});
+export async function startAttempt(
+  examId: number,
+  options?: StartAttemptOptions,
+): Promise<Attempt> {
+  const body: Record<string, unknown> = {};
+  if (options?.access_token?.trim()) {
+    body.access_token = options.access_token.trim();
+  }
+  if (options?.session_id) {
+    body.session_id = options.session_id;
+  }
+  if (options?.resume_if_active) {
+    body.resume_if_active = true;
+  }
+  const response = await api.post<Attempt>(`/attempts/exams/${examId}/start/`, body);
+  return response.data;
+}
+
+export async function reportQuestionIssue(
+  payload: ReportQuestionIssuePayload,
+): Promise<{ id: number; report_status: string }> {
+  const response = await api.post<{ id: number; report_status: string }>(
+    '/questions/issues/',
+    payload,
+  );
   return response.data;
 }
 

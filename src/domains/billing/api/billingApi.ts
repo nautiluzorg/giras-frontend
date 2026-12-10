@@ -108,6 +108,23 @@ export async function approveOrderManually(
   return response.data;
 }
 
+export async function refundOrder(
+  invoiceNumber: string,
+  options?: {
+    admin_note?: string;
+    revoke_access?: boolean;
+  },
+): Promise<OrderRecord> {
+  const response = await api.post<OrderRecord>(
+    `/billing/orders/${encodeURIComponent(invoiceNumber)}/refund/`,
+    {
+      admin_note: options?.admin_note ?? '',
+      revoke_access: options?.revoke_access ?? true,
+    },
+  );
+  return response.data;
+}
+
 export async function listAdminPackages(
   params?: PaginationParams,
 ): Promise<PaginatedResponse<TryoutPackage>> {

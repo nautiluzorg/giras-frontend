@@ -1,18 +1,17 @@
 export type RoleName = 'Participant' | 'Author' | 'Reviewer' | 'Admin';
 
-export type TargetAssessment =
-  | 'CPNS'
-  | 'UTBK'
-  | 'KEDINASAN'
-  | 'SD'
-  | 'SMP'
-  | 'SMA'
-  | 'GENERAL';
+export type TargetAssessment = string;
 
 export interface ParticipantProfileData {
   full_name: string;
   phone_number: string;
   target_assessment: TargetAssessment;
+  education_level?: number | null;
+  education_level_code?: string | null;
+  education_level_name?: string | null;
+  target_exam_category?: number | null;
+  target_exam_category_code?: string | null;
+  target_exam_category_name?: string | null;
   province: string;
   city: string;
   institution_name: string;
@@ -20,6 +19,17 @@ export interface ParticipantProfileData {
   email_verified_at: string | null;
   privacy_consent_accepted_at: string | null;
   privacy_policy_version: string;
+}
+
+export interface UpdateMyProfilePayload {
+  full_name?: string;
+  phone_number?: string;
+  target_assessment?: TargetAssessment;
+  education_level_id?: number | null;
+  target_exam_category_id?: number | null;
+  province?: string;
+  city?: string;
+  institution_name?: string;
 }
 
 export interface UserProfile {

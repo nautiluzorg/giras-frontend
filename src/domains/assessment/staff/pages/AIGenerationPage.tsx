@@ -38,16 +38,13 @@ import { AI_GENERATION_PRESETS, type AIGenerationPreset } from '../constants/aiP
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
-const EXAM_PROFILE_OPTIONS: { value: ExamProfile; label: string }[] = [
+const FALLBACK_EXAM_PROFILE_OPTIONS: { value: ExamProfile; label: string }[] = [
   { value: '', label: 'Umum (Tanpa Profil Khusus)' },
-  { value: 'CPNS_TWK', label: 'SKD CPNS — TWK (BKN)' },
-  { value: 'CPNS_TIU', label: 'SKD CPNS — TIU (BKN)' },
-  { value: 'CPNS_TKP', label: 'SKD CPNS — TKP (Skor 1–5 BKN)' },
-  { value: 'UTBK_SNBT', label: 'UTBK-SNBT (SNPMB)' },
-  { value: 'KEDINASAN', label: 'Sekolah Kedinasan' },
-  { value: 'SEKOLAH_SD', label: 'Sekolah — SD (Kurikulum Merdeka)' },
-  { value: 'SEKOLAH_SMP', label: 'Sekolah — SMP (Kurikulum Merdeka)' },
-  { value: 'SEKOLAH_SMA', label: 'Sekolah — SMA/SMK (Kurikulum Merdeka)' },
+  { value: 'CPNS_TWK', label: 'Simulasi SKD CPNS — TWK' },
+  { value: 'CPNS_TIU', label: 'Simulasi SKD CPNS — TIU' },
+  { value: 'CPNS_TKP', label: 'Simulasi SKD CPNS — TKP (Skor 1–5)' },
+  { value: 'UTBK_SNBT', label: 'Simulasi UTBK-SNBT' },
+  { value: 'KEDINASAN', label: 'Simulasi Sekolah Kedinasan' },
 ];
 
 export default function AIGenerationPage() {
@@ -96,6 +93,17 @@ export default function AIGenerationPage() {
 
   const run = polledRunQuery.data ?? initialRun;
   const metadata = metadataQuery.data;
+
+  const examProfileOptions =
+    metadata?.prompt_profiles && metadata.prompt_profiles.length > 0
+      ? [
+          { value: '', label: 'Umum (Tanpa Profil Khusus)' },
+          ...metadata.prompt_profiles.map((prof) => ({
+            value: prof.code,
+            label: prof.name,
+          })),
+        ]
+      : FALLBACK_EXAM_PROFILE_OPTIONS;
 
   const applyPreset = (preset: AIGenerationPreset) => {
     setActivePresetId(preset.id);
@@ -233,12 +241,20 @@ export default function AIGenerationPage() {
             <Stack spacing={2}>
               <TextField
                 select
-                label="Profil Standar Ujian"
+                label="Profil Simulasi Ujian"
                 value={examProfile}
-                onChange={(e) => setExamProfile(e.target.value as ExamProfile)}
+                onChange={(e) => {
+                  const nextProfile = e.target.value as ExamProfile;
+                  setExamProfile(nextProfile);
+                  const matched = metadata?.prompt_profiles?.find((p) => p.code === nextProfile);
+                  if (matched) {
+                    setOptionCount(matched.default_option_count);
+                    setWeightedScoring(matched.default_weighted_scoring);
+                  }
+                }}
                 fullWidth
               >
-                {EXAM_PROFILE_OPTIONS.map((item) => (
+                {examProfileOptions.map((item) => (
                   <MenuItem key={item.value || 'GENERAL'} value={item.value}>
                     {item.label}
                   </MenuItem>

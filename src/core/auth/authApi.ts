@@ -1,10 +1,10 @@
 import api from '@/core/api/axios';
 
 import type {
-  ParticipantProfileData,
   RegisterPayload,
   RegisterResponse,
   TokenPair,
+  UpdateMyProfilePayload,
   UserProfile,
 } from './auth.types';
 
@@ -31,14 +31,7 @@ export async function fetchCurrentUser(): Promise<UserProfile> {
   return response.data;
 }
 
-export async function updateMyProfile(
-  payload: Partial<
-    Pick<
-      ParticipantProfileData,
-      'full_name' | 'phone_number' | 'target_assessment' | 'province' | 'city' | 'institution_name'
-    >
-  >,
-): Promise<UserProfile> {
+export async function updateMyProfile(payload: UpdateMyProfilePayload): Promise<UserProfile> {
   const response = await api.patch<UserProfile>('/auth/me/', payload);
   return response.data;
 }

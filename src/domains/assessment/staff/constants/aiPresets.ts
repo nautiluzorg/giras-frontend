@@ -50,7 +50,7 @@ export const AI_GENERATION_PRESETS: AIGenerationPreset[] = [
     weightedScoring: false,
     useKatex: true,
     difficulty: 'MEDIUM',
-    competency: 'Kemampuan numerik dan logika deduktif standar CAT BKN',
+    competency: 'Kemampuan numerik dan logika deduktif simulasi persiapan SKD CPNS',
     additionalInstruction:
       'Sertakan perhitungan langkah demi langkah menggunakan LaTeX pada pembahasan.',
   },
@@ -84,7 +84,7 @@ export const AI_GENERATION_PRESETS: AIGenerationPreset[] = [
     weightedScoring: false,
     useKatex: true,
     difficulty: 'HARD',
-    competency: 'Pemodelan matematika masalah dunia nyata standar SNPMB',
+    competency: 'Pemodelan matematika masalah dunia nyata untuk simulasi persiapan UTBK-SNBT',
     additionalInstruction:
       'Sajikan konteks cerita realistis dengan data numerik jelas dan rumus berformat KaTeX.',
   },

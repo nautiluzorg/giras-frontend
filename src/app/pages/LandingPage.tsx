@@ -45,6 +45,8 @@ import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
 
 import { Link } from 'react-router-dom';
 
+import { useCatalogTaxonomy } from '@/domains/assessment/catalog/hooks/useCatalogTaxonomy';
+
 import { usePageMeta } from '@/components/ui/usePageMeta';
 
 import sdBelajarKelompok from '@/assets/carousel/sd-belajar-kelompok.webp';
@@ -76,15 +78,26 @@ const features = [
   { icon: <PhoneIphoneOutlinedIcon />, color: '#e11d48', title: 'Akses Multi-Perangkat', description: 'Gunakan platform dari laptop, tablet, maupun smartphone dengan tampilan yang tetap nyaman digunakan.', footer: 'Responsive by design' },
 ];
 
-const categories = [
-  { icon: <PersonOutlineOutlinedIcon />, title: 'CPNS / ASN', subtitle: 'SKD & SKB', color: '#7c3aed' },
-  { icon: <BadgeOutlinedIcon />, title: 'PPPK', subtitle: 'Guru & Teknis', color: '#2563eb' },
-  { icon: <EmojiEventsOutlinedIcon />, title: 'KEDINASAN', subtitle: 'STAN, IPDN, dll', color: '#0f766e' },
-  { icon: <SchoolOutlinedIcon />, title: 'UTBK / SNBT', subtitle: 'TPS & Literasi', color: '#b45309' },
-  { icon: <BookOutlinedIcon />, title: 'UJIAN SEKOLAH', subtitle: 'SMP & SMA/SMK', color: '#059669' },
-  { icon: <PsychologyOutlinedIcon />, title: 'PSIKOTES', subtitle: 'Kecermatan & EQ', color: '#db2777' },
-  { icon: <AssessmentOutlinedIcon />, title: 'TES AKADEMIK', subtitle: 'TPA & Bahasa', color: '#0284c7' },
-  { icon: <BusinessOutlinedIcon />, title: 'CORPORATE', subtitle: 'Assessment BUMN', color: '#ea580c' },
+const CATEGORY_PALETTE = [
+  '#7c3aed',
+  '#2563eb',
+  '#0f766e',
+  '#b45309',
+  '#059669',
+  '#db2777',
+  '#0284c7',
+  '#ea580c',
+];
+
+const FALLBACK_CATEGORIES = [
+  { icon: <PersonOutlineOutlinedIcon />, title: 'Simulasi CPNS', subtitle: 'Persiapan SKD & SKB', color: '#7c3aed' },
+  { icon: <BadgeOutlinedIcon />, title: 'Simulasi PPPK', subtitle: 'Teknis & Manajerial', color: '#2563eb' },
+  { icon: <EmojiEventsOutlinedIcon />, title: 'Kedinasan', subtitle: 'Persiapan Seleksi', color: '#0f766e' },
+  { icon: <SchoolOutlinedIcon />, title: 'UTBK-SNBT', subtitle: 'TPS & Literasi', color: '#b45309' },
+  { icon: <BookOutlinedIcon />, title: 'Ujian Sekolah & TKA', subtitle: 'SD, SMP, SMA/SMK', color: '#059669' },
+  { icon: <PsychologyOutlinedIcon />, title: 'Penalaran & Potensi', subtitle: 'Latihan Non-Diagnostik', color: '#db2777' },
+  { icon: <AssessmentOutlinedIcon />, title: 'Tes Akademik', subtitle: 'TPA & Bahasa', color: '#0284c7' },
+  { icon: <BusinessOutlinedIcon />, title: 'Corporate', subtitle: 'Rekrutmen & Kompetensi', color: '#ea580c' },
 ];
 
 const advantages = [
@@ -627,12 +640,24 @@ function FeaturesSection() {
 }
 
 function CategoriesSection() {
+  const taxonomyQuery = useCatalogTaxonomy();
+  const dynamicItems = taxonomyQuery.data?.exam_categories ?? [];
+  const displayedCategories =
+    dynamicItems.length > 0
+      ? dynamicItems.slice(0, 8).map((cat, idx) => ({
+          icon: <AssessmentOutlinedIcon />,
+          title: cat.name,
+          subtitle: cat.market_category_code || cat.code,
+          color: CATEGORY_PALETTE[idx % CATEGORY_PALETTE.length],
+        }))
+      : FALLBACK_CATEGORIES;
+
   const audiences = [
     { icon: <PersonOutlineOutlinedIcon />, title: 'INDIVIDU', text: 'Persiapkan ujian secara mandiri, pantau progres, dan raih hasil terbaik.', color: '#fbbf24' },
     { icon: <SchoolOutlinedIcon />, title: 'SEKOLAH & BIMBEL', text: 'Selenggarakan tryout online dan pantau performa peserta secara terstruktur.', color: '#22d3ee' },
     { icon: <BusinessOutlinedIcon />, title: 'PERUSAHAAN', text: 'Bangun assessment rekrutmen dan pengukuran kompetensi yang objektif.', color: '#60a5fa' },
   ];
-  return <Box id="kategori" component="section" sx={{ py: { xs: 8, md: 12 }, bgcolor: '#fff', borderTop: '1px solid #e2e8f0' }}><Container maxWidth="xl"><SectionHeading eyebrow="PILIHAN PROGRAM" title="Melayani Berbagai Jenis Ujian" description="Satu fondasi untuk berbagai kebutuhan assessment akademik, karier, pendidikan, dan organisasi." /><Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2,1fr)', sm: 'repeat(4,1fr)', lg: 'repeat(8,1fr)' }, gap: 1.5, mb: 8 }}>{categories.map((category) => <Card key={category.title} sx={{ p: 1.5, textAlign: 'center', borderRadius: 2.5, border: '1px solid #e2e8f0', boxShadow: 'none', bgcolor: '#f8fafc', '&:hover': { bgcolor: '#eff6ff', borderColor: '#93c5fd' } }}><Box sx={{ width: 44, height: 44, mx: 'auto', mb: 1, display: 'grid', placeItems: 'center', borderRadius: '50%', bgcolor: `${category.color}18`, color: category.color }}>{category.icon}</Box><Typography sx={{ fontSize: '0.68rem', fontWeight: 900 }}>{category.title}</Typography><Typography variant="caption" color="text.secondary">{category.subtitle}</Typography></Card>)}</Box><Box sx={{ p: { xs: 3, sm: 5 }, borderRadius: 4, color: '#fff', background: 'linear-gradient(110deg, #0f172a, #1e3a8a)', boxShadow: '0 20px 50px -25px rgba(15,23,42,.65)' }}><Box sx={{ textAlign: 'center', maxWidth: 620, mx: 'auto', mb: 4 }}><Typography variant="caption" sx={{ color: '#fbbf24', fontWeight: 900, letterSpacing: '.16em' }}>SOLUSI TERPADU</Typography><Typography sx={{ mt: 0.75, fontSize: { xs: '1.6rem', sm: '2rem' }, fontWeight: 900 }}>Untuk siapa GIRAS dibuat?</Typography></Box><Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3,1fr)' }, gap: 2 }}>{audiences.map((audience) => <Box key={audience.title} sx={{ p: 2.5, borderRadius: 3, bgcolor: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.1)' }}><Box sx={{ width: 46, height: 46, display: 'grid', placeItems: 'center', borderRadius: 1.5, bgcolor: audience.color, color: '#0f172a', mb: 1.5 }}>{audience.icon}</Box><Typography sx={{ fontWeight: 900 }}>{audience.title}</Typography><Typography variant="body2" sx={{ mt: 1, color: '#cbd5e1', lineHeight: 1.7 }}>{audience.text}</Typography><Typography variant="caption" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 2, color: '#a7f3d0', fontWeight: 700 }}><CheckCircleOutlinedIcon sx={{ fontSize: 15 }} /> Siap dikembangkan sesuai kebutuhan</Typography></Box>)}</Box></Box></Container></Box>;
+  return <Box id="kategori" component="section" sx={{ py: { xs: 8, md: 12 }, bgcolor: '#fff', borderTop: '1px solid #e2e8f0' }}><Container maxWidth="xl"><SectionHeading eyebrow="PILIHAN PROGRAM" title="Melayani Berbagai Jenis Ujian" description="Satu fondasi untuk berbagai kebutuhan assessment akademik, karier, pendidikan, dan organisasi." /><Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2,1fr)', sm: 'repeat(4,1fr)', lg: 'repeat(8,1fr)' }, gap: 1.5, mb: 8 }}>{displayedCategories.map((category) => <Card key={category.title} sx={{ p: 1.5, textAlign: 'center', borderRadius: 2.5, border: '1px solid #e2e8f0', boxShadow: 'none', bgcolor: '#f8fafc', '&:hover': { bgcolor: '#eff6ff', borderColor: '#93c5fd' } }}><Box sx={{ width: 44, height: 44, mx: 'auto', mb: 1, display: 'grid', placeItems: 'center', borderRadius: '50%', bgcolor: `${category.color}18`, color: category.color }}>{category.icon}</Box><Typography sx={{ fontSize: '0.68rem', fontWeight: 900 }}>{category.title}</Typography><Typography variant="caption" color="text.secondary">{category.subtitle}</Typography></Card>)}</Box><Box sx={{ p: { xs: 3, sm: 5 }, borderRadius: 4, color: '#fff', background: 'linear-gradient(110deg, #0f172a, #1e3a8a)', boxShadow: '0 20px 50px -25px rgba(15,23,42,.65)' }}><Box sx={{ textAlign: 'center', maxWidth: 620, mx: 'auto', mb: 4 }}><Typography variant="caption" sx={{ color: '#fbbf24', fontWeight: 900, letterSpacing: '.16em' }}>SOLUSI TERPADU</Typography><Typography sx={{ mt: 0.75, fontSize: { xs: '1.6rem', sm: '2rem' }, fontWeight: 900 }}>Untuk siapa GIRAS dibuat?</Typography></Box><Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3,1fr)' }, gap: 2 }}>{audiences.map((audience) => <Box key={audience.title} sx={{ p: 2.5, borderRadius: 3, bgcolor: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.1)' }}><Box sx={{ width: 46, height: 46, display: 'grid', placeItems: 'center', borderRadius: 1.5, bgcolor: audience.color, color: '#0f172a', mb: 1.5 }}>{audience.icon}</Box><Typography sx={{ fontWeight: 900 }}>{audience.title}</Typography><Typography variant="body2" sx={{ mt: 1, color: '#cbd5e1', lineHeight: 1.7 }}>{audience.text}</Typography><Typography variant="caption" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 2, color: '#a7f3d0', fontWeight: 700 }}><CheckCircleOutlinedIcon sx={{ fontSize: 15 }} /> Siap dikembangkan sesuai kebutuhan</Typography></Box>)}</Box></Box></Container></Box>;
 }
 
 function AnalyticsSection() {

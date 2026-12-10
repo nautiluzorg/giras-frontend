@@ -15,6 +15,7 @@ import AnalyticsOutlinedIcon from '@mui/icons-material/AnalyticsOutlined';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
+import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import LocalMallOutlinedIcon from '@mui/icons-material/LocalMallOutlined';
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
@@ -98,6 +99,11 @@ function SidebarContent({ onMobileClose }: { onMobileClose: () => void }) {
         label: 'Paket, Voucher & Analytics',
         icon: <InsightsOutlinedIcon />,
         to: '/staff/billing',
+      },
+      {
+        label: 'Audit Log Admin',
+        icon: <HistoryOutlinedIcon />,
+        to: '/staff/audit-logs',
       },
     );
   }

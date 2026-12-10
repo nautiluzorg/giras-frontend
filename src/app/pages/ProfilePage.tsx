@@ -39,16 +39,7 @@ import {
 } from '@/core/auth/authApi';
 import type { TargetAssessment } from '@/core/auth/auth.types';
 import { useAuthStore } from '@/core/auth/authStore';
-
-const TARGET_OPTIONS: { value: TargetAssessment; label: string }[] = [
-  { value: 'GENERAL', label: 'Semua Jenjang / Fleksibel' },
-  { value: 'SD', label: 'Pelajar SD / MI' },
-  { value: 'SMP', label: 'Pelajar SMP / MTs' },
-  { value: 'SMA', label: 'Pelajar SMA / SMK / MA' },
-  { value: 'UTBK', label: 'UTBK-SNBT Masuk PTN' },
-  { value: 'KEDINASAN', label: 'Sekolah Kedinasan (STAN, IPDN, STIS, dll.)' },
-  { value: 'CPNS', label: 'Persiapan CPNS (SKD & SKB)' },
-];
+import { useCatalogTaxonomy } from '@/domains/assessment/catalog/hooks/useCatalogTaxonomy';
 
 export default function ProfilePage() {
   const user = useAuthStore((state) => state.user);
@@ -61,10 +52,17 @@ function ProfilePageContent() {
   const user = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
   const clearAuth = useAuthStore((state) => state.clearAuth);
+  const taxonomyQuery = useCatalogTaxonomy();
 
   // Profile form state
   const [fullName, setFullName] = useState(user?.profile?.full_name ?? '');
   const [phoneNumber, setPhoneNumber] = useState(user?.profile?.phone_number ?? '');
+  const [educationLevelId, setEducationLevelId] = useState<string>(
+    user?.profile?.education_level ? String(user.profile.education_level) : '',
+  );
+  const [targetCategoryId, setTargetCategoryId] = useState<string>(
+    user?.profile?.target_exam_category ? String(user.profile.target_exam_category) : '',
+  );
   const [targetAssessment, setTargetAssessment] = useState<TargetAssessment>(
     user?.profile?.target_assessment ?? 'GENERAL',
   );
@@ -105,10 +103,20 @@ function ProfilePageContent() {
 
     setSavingProfile(true);
     try {
+      const selectedCat = (taxonomyQuery.data?.exam_categories ?? []).find(
+        (cat) => String(cat.id) === targetCategoryId,
+      );
+      const selectedLevel = (taxonomyQuery.data?.education_levels ?? []).find(
+        (lvl) => String(lvl.id) === educationLevelId,
+      );
+      const resolvedTarget = selectedCat?.code || selectedLevel?.code || targetAssessment || 'GENERAL';
+
       const updatedUser = await updateMyProfile({
         full_name: fullName.trim(),
         phone_number: phoneNumber.trim(),
-        target_assessment: targetAssessment,
+        target_assessment: resolvedTarget,
+        education_level_id: educationLevelId ? Number(educationLevelId) : null,
+        target_exam_category_id: targetCategoryId ? Number(targetCategoryId) : null,
         province: province.trim(),
         city: city.trim(),
         institution_name: institutionName.trim(),
@@ -317,7 +325,7 @@ function ProfilePageContent() {
                 Data Profil Peserta
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2.5 }}>
-                Digunakan untuk personalisasi paket tryout, sertifikat hasil, dan analitik wilayah.
+                Digunakan untuk personalisasi paket simulasi, ringkasan hasil evaluasi, dan analitik wilayah.
               </Typography>
 
               {profileError && (
@@ -356,17 +364,52 @@ function ProfilePageContent() {
                     <TextField
                       fullWidth
                       select
-                      label="Fokus belajar saat ini (Opsional)"
-                      helperText="Hanya untuk rekomendasi latihan — bisa diubah kapan saja sesuai jenjang."
-                      value={targetAssessment}
-                      onChange={(event) =>
-                        setTargetAssessment(event.target.value as TargetAssessment)
-                      }
+                      label="Jenjang Pendidikan / Audiens (Opsional)"
+                      helperText="Daftar jenjang dimuat dinamis dari katalog GIRAS."
+                      value={educationLevelId}
+                      onChange={(event) => {
+                        const nextId = event.target.value;
+                        setEducationLevelId(nextId);
+                        const match = (taxonomyQuery.data?.education_levels ?? []).find(
+                          (lvl) => String(lvl.id) === nextId,
+                        );
+                        if (match && !targetCategoryId) {
+                          setTargetAssessment(match.code);
+                        } else if (!nextId && !targetCategoryId) {
+                          setTargetAssessment('GENERAL');
+                        }
+                      }}
                       disabled={savingProfile}
                     >
-                      {TARGET_OPTIONS.map((opt) => (
-                        <MenuItem key={opt.value} value={opt.value}>
-                          {opt.label}
+                      <MenuItem value="">Semua Jenjang / Fleksibel</MenuItem>
+                      {(taxonomyQuery.data?.education_levels ?? []).map((lvl) => (
+                        <MenuItem key={lvl.id} value={String(lvl.id)}>
+                          {lvl.name}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  </Grid>
+                  <Grid size={{ xs: 12 }}>
+                    <TextField
+                      fullWidth
+                      select
+                      label="Target Kategori Ujian Saat Ini (Opsional)"
+                      helperText="Hanya untuk rekomendasi latihan — bisa diubah kapan saja sesuai target Anda."
+                      value={targetCategoryId}
+                      onChange={(event) => {
+                        const nextId = event.target.value;
+                        setTargetCategoryId(nextId);
+                        const match = (taxonomyQuery.data?.exam_categories ?? []).find(
+                          (cat) => String(cat.id) === nextId,
+                        );
+                        setTargetAssessment(match?.code || 'GENERAL');
+                      }}
+                      disabled={savingProfile}
+                    >
+                      <MenuItem value="">Umum / Semua Kategori Aktif</MenuItem>
+                      {(taxonomyQuery.data?.exam_categories ?? []).map((cat) => (
+                        <MenuItem key={cat.id} value={String(cat.id)}>
+                          {cat.name}
                         </MenuItem>
                       ))}
                     </TextField>

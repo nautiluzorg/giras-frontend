@@ -69,7 +69,7 @@ export default function VerifyEmailPage() {
     <AuthLayout
       eyebrow="VERIFIKASI EMAIL"
       title="Konfirmasi alamat email"
-      description="Email terverifikasi memudahkan pemulihan password serta pengiriman ringkasan hasil tryout dan notifikasi jadwal resmi."
+      description="Email terverifikasi memudahkan pemulihan password serta pengiriman ringkasan hasil tryout dan notifikasi jadwal simulasi."
       footer={
         <>
           Butuh bantuan?{' '}

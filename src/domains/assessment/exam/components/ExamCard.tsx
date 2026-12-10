@@ -8,6 +8,7 @@ import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined';
 import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
+import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 
 import { Link } from 'react-router-dom';
@@ -38,20 +39,32 @@ export default function ExamCard({
       }}
     >
       <Box sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-          <Chip
-            icon={<FactCheckOutlinedIcon />}
-            label={exam.is_active ? 'TRYOUT TERSEDIA' : 'TIDAK AKTIF'}
-            size="small"
-            sx={{
-              bgcolor: exam.is_active ? '#dcfce7' : '#f1f5f9',
-              color: exam.is_active ? '#166534' : '#64748b',
-              fontWeight: 900,
-              fontSize: '0.62rem',
-            }}
-          />
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+            <Chip
+              icon={<FactCheckOutlinedIcon />}
+              label={exam.assessment_status_label || (exam.is_active ? 'Simulasi Persiapan' : 'Tidak Aktif')}
+              size="small"
+              sx={{
+                bgcolor: exam.is_active ? '#dcfce7' : '#f1f5f9',
+                color: exam.is_active ? '#166534' : '#64748b',
+                fontWeight: 900,
+                fontSize: '0.62rem',
+              }}
+            />
+            {exam.requires_token && (
+              <Chip
+                icon={<KeyOutlinedIcon sx={{ fontSize: 14 }} />}
+                label="Perlu Token"
+                size="small"
+                color="warning"
+                variant="outlined"
+                sx={{ fontWeight: 800, fontSize: '0.62rem' }}
+              />
+            )}
+          </Box>
           <Typography variant="caption" sx={{ color: '#2563eb', fontWeight: 900 }}>
-            Paket GIRAS
+            {exam.category_name || exam.education_level_name || 'Paket GIRAS'}
           </Typography>
         </Box>
 
@@ -66,13 +79,13 @@ export default function ExamCard({
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
             <FactCheckOutlinedIcon sx={{ fontSize: 17, color: '#2563eb' }} />
-            <Typography variant="caption">Simulasi CBT</Typography>
+            <Typography variant="caption">{exam.exam_type_name || 'Simulasi CBT'}</Typography>
           </Box>
         </Box>
 
         <Typography variant="body2" sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.75, color: '#434655', fontSize: '0.78rem' }}>
           <CheckCircleOutlinedIcon sx={{ color: '#2563eb', fontSize: 17, mt: 0.15, flexShrink: 0 }} />
-          Pengerjaan terhubung dengan timer dan halaman attempt.
+          {exam.effective_disclaimer || 'Pengerjaan terhubung dengan timer dan halaman attempt.'}
         </Typography>
       </Box>
 

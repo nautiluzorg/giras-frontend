@@ -41,4 +41,11 @@ describe('AI_GENERATION_PRESETS', () => {
     expect(tiu?.useKatex).toBe(true);
     expect(utbkMath?.useKatex).toBe(true);
   });
+
+  it('complies with Bagian 14 by avoiding official agency or exam claims', () => {
+    for (const preset of AI_GENERATION_PRESETS) {
+      const text = `${preset.label} ${preset.competency} ${preset.additionalInstruction}`;
+      expect(text).not.toMatch(/CAT BKN|standar SNPMB|resmi/i);
+    }
+  });
 });

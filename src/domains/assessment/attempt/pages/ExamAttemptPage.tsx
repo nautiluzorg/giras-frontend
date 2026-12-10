@@ -329,6 +329,18 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
     submitMutation.mutate();
   }, [attemptIdNumber, flushPendingQueue, submitMutation]);
 
+  const handleToggleMarkForReview = useCallback(
+    (questionId: number) => {
+      const nextMarked = markedForReview[questionId] !== true;
+      toggleMarkForReview(questionId);
+      void persistSingleResponse({
+        item_id: questionId,
+        is_marked_for_review: nextMarked,
+      });
+    },
+    [markedForReview, persistSingleResponse, toggleMarkForReview],
+  );
+
   const handleSingleChoiceChange = (questionId: number, optionId: number) => {
     setAnswer(questionId, optionId);
     void persistSingleResponse({ item_id: questionId, selected_option_id: optionId });
@@ -771,7 +783,7 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
                   disableCopyPaste={exam.disable_copy_paste !== false}
                   questionFontSize={scale.question}
                   optionFontSize={scale.option}
-                  onToggleMark={toggleMarkForReview}
+                  onToggleMark={handleToggleMarkForReview}
                   onSingleSelect={handleSingleChoiceChange}
                   onMultiToggle={handleMultiChoiceToggle}
                   onTextChange={handleTextChange}

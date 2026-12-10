@@ -105,6 +105,16 @@ export default function AttemptQuestionCard({
             variant="outlined"
             sx={{ fontWeight: 600 }}
           />
+          {question.section?.scoring_method === 'PENALTY' &&
+            Number(question.section.penalty_per_wrong ?? 0) > 0 && (
+              <Chip
+                size="small"
+                color="warning"
+                variant="outlined"
+                label={`Penalti salah: -${Number(question.section.penalty_per_wrong)} • Kosong: 0`}
+                sx={{ fontWeight: 700 }}
+              />
+            )}
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <FormControlLabel

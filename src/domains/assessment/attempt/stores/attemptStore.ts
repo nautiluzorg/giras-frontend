@@ -91,6 +91,7 @@ export const useAttemptStore = create<AttemptState>((set, get) => ({
   hydrateAnswers: (questions, pendingOverrides) =>
     set(() => {
       const nextAnswers: Record<number, LocalAnswerValue> = {};
+      const nextMarked: Record<number, boolean> = {};
       for (const q of questions) {
         if (q.saved_response) {
           nextAnswers[q.id] = {
@@ -98,18 +99,44 @@ export const useAttemptStore = create<AttemptState>((set, get) => ({
             selectedOptionIds: q.saved_response.selected_option_ids ?? [],
             answerText: q.saved_response.answer_text ?? '',
           };
+          if (q.saved_response.is_marked_for_review === true) {
+            nextMarked[q.id] = true;
+          }
         }
       }
       if (pendingOverrides) {
         for (const payload of Object.values(pendingOverrides)) {
-          nextAnswers[payload.item_id] = {
-            selectedOptionId: payload.selected_option_id ?? null,
-            selectedOptionIds: payload.selected_option_ids ?? [],
-            answerText: payload.answer_text ?? '',
-          };
+          const hasAnswerOverride =
+            'selected_option_id' in payload ||
+            'selected_option_ids' in payload ||
+            'answer_text' in payload;
+          if (hasAnswerOverride) {
+            const existing = nextAnswers[payload.item_id];
+            nextAnswers[payload.item_id] = {
+              selectedOptionId:
+                'selected_option_id' in payload
+                  ? (payload.selected_option_id ?? null)
+                  : (existing?.selectedOptionId ?? null),
+              selectedOptionIds:
+                'selected_option_ids' in payload
+                  ? (payload.selected_option_ids ?? [])
+                  : (existing?.selectedOptionIds ?? []),
+              answerText:
+                'answer_text' in payload
+                  ? (payload.answer_text ?? '')
+                  : (existing?.answerText ?? ''),
+            };
+          }
+          if (typeof payload.is_marked_for_review === 'boolean') {
+            if (payload.is_marked_for_review) {
+              nextMarked[payload.item_id] = true;
+            } else {
+              delete nextMarked[payload.item_id];
+            }
+          }
         }
       }
-      return { answers: nextAnswers };
+      return { answers: nextAnswers, markedForReview: nextMarked };
     }),
 
   nextPage: (totalQuestions) =>

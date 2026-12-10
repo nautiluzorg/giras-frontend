@@ -1,4 +1,5 @@
 
+import { useState } from 'react';
 import {
   Alert,
   Box,
@@ -29,13 +30,25 @@ import GirasCard from '@/components/ui/GirasCard';
 
 import { getApiErrorMessage } from '@/core/api/apiError';
 
+import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
+
 import { getExamLeaderboard } from '../api/examApi';
+import StartExamDialog from '../components/StartExamDialog';
+import { extractActiveAttemptConflict } from '../utils/startAttemptConflict';
 import { useExam } from '../hooks/useExam';
 import { useStartAttempt } from '../../attempt/hooks/useStartAttempts';
+
+interface StartDialogState {
+  mode: 'token' | 'resume';
+  activeAttemptId?: number | null;
+  conflictMessage?: string | null;
+  errorMessage?: string | null;
+}
 
 export default function ExamDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [startDialog, setStartDialog] = useState<StartDialogState | null>(null);
 
   const examId = Number(id);
 
@@ -147,28 +160,43 @@ export default function ExamDetailPage() {
                 Status
               </Typography>
 
-              <Box sx={{ mt: 0.5 }}>
+              <Box sx={{ mt: 0.5, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
                 <Chip
-                  label={
-                    exam.is_active
-                      ? 'Aktif'
-                      : 'Tidak Aktif'
-                  }
-                  color={
-                    exam.is_active
-                      ? 'success'
-                      : 'default'
-                  }
+                  label={exam.is_active ? 'Aktif' : 'Tidak Aktif'}
+                  color={exam.is_active ? 'success' : 'default'}
                   size="small"
                 />
+                {exam.assessment_status_label && (
+                  <Chip
+                    label={exam.assessment_status_label}
+                    color="primary"
+                    variant="outlined"
+                    size="small"
+                  />
+                )}
+                {exam.requires_token && (
+                  <Chip
+                    icon={<KeyOutlinedIcon sx={{ fontSize: 15 }} />}
+                    label="Perlu Token"
+                    color="warning"
+                    variant="outlined"
+                    size="small"
+                  />
+                )}
               </Box>
             </Box>
 
           </Stack>
 
+          {exam.effective_disclaimer && (
+            <Alert severity="info" sx={{ borderRadius: 2 }}>
+              {exam.effective_disclaimer}
+            </Alert>
+          )}
+
           <Divider />
 
-          {startAttemptMutation.isError && (
+          {startAttemptMutation.isError && !startDialog && (
             <Alert severity="error">
               {getApiErrorMessage(
                 startAttemptMutation.error,
@@ -205,27 +233,28 @@ export default function ExamDetailPage() {
                 startAttemptMutation.isPending
               }
               onClick={() => {
+                if (exam.requires_token) {
+                  setStartDialog({ mode: 'token', errorMessage: null });
+                  return;
+                }
                 startAttemptMutation.mutate(
-                  exam.id,
+                  { examId: exam.id },
                   {
                     onSuccess: (attempt) => {
-                      console.log(
-                        'Attempt berhasil dibuat:',
-                        attempt
-                      );
-
-                      navigate(
-                        `/attempts/${attempt.id}`
-                      );
+                      navigate(`/attempts/${attempt.id}`);
                     },
-
                     onError: (error) => {
-                      console.error(
-                        'Gagal membuat attempt:',
-                        error
-                      );
+                      const conflict = extractActiveAttemptConflict(error);
+                      if (conflict) {
+                        setStartDialog({
+                          mode: 'resume',
+                          activeAttemptId: conflict.activeAttemptId,
+                          conflictMessage: conflict.detail,
+                          errorMessage: null,
+                        });
+                      }
                     },
-                  }
+                  },
                 );
               }}
             >
@@ -282,6 +311,77 @@ export default function ExamDetailPage() {
           </Table>
         )}
       </Card>
+
+      <StartExamDialog
+        open={Boolean(startDialog)}
+        exam={exam}
+        mode={startDialog?.mode ?? 'token'}
+        activeAttemptId={startDialog?.activeAttemptId}
+        conflictMessage={startDialog?.conflictMessage}
+        errorMessage={startDialog?.errorMessage}
+        isSubmitting={startAttemptMutation.isPending}
+        onClose={() => setStartDialog(null)}
+        onSubmitToken={(accessToken) => {
+          startAttemptMutation.mutate(
+            { examId: exam.id, access_token: accessToken },
+            {
+              onSuccess: (attempt) => {
+                setStartDialog(null);
+                navigate(`/attempts/${attempt.id}`);
+              },
+              onError: (error) => {
+                const conflict = extractActiveAttemptConflict(error);
+                if (conflict) {
+                  setStartDialog({
+                    mode: 'resume',
+                    activeAttemptId: conflict.activeAttemptId,
+                    conflictMessage: conflict.detail,
+                    errorMessage: null,
+                  });
+                  return;
+                }
+                setStartDialog((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        errorMessage:
+                          getApiErrorMessage(error, 'Token akses tidak valid atau sesi belum aktif.') ??
+                          'Token akses tidak valid.',
+                      }
+                    : prev,
+                );
+              },
+            },
+          );
+        }}
+        onResumeAttempt={(accessToken) => {
+          startAttemptMutation.mutate(
+            {
+              examId: exam.id,
+              resume_if_active: true,
+              access_token: accessToken,
+            },
+            {
+              onSuccess: (attempt) => {
+                setStartDialog(null);
+                navigate(`/attempts/${attempt.id}`);
+              },
+              onError: (error) => {
+                setStartDialog((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        errorMessage:
+                          getApiErrorMessage(error, 'Gagal melanjutkan attempt aktif.') ??
+                          'Gagal melanjutkan attempt aktif.',
+                      }
+                    : prev,
+                );
+              },
+            },
+          );
+        }}
+      />
     </Box>
   );
 }

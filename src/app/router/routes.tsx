@@ -38,6 +38,9 @@ const QuestionReviewPage = lazy(
 const ExamManagementPage = lazy(
   () => import('@/domains/assessment/staff/pages/ExamManagementPage'),
 );
+const AdminAuditLogPage = lazy(
+  () => import('@/domains/assessment/staff/pages/AdminAuditLogPage'),
+);
 const OrdersPage = lazy(() => import('@/domains/billing/pages/OrdersPage'));
 const AdminOrdersPage = lazy(() => import('@/domains/billing/pages/AdminOrdersPage'));
 const AdminBillingOpsPage = lazy(() => import('@/domains/billing/pages/AdminBillingOpsPage'));
@@ -170,6 +173,14 @@ const router = createBrowserRouter([
             element: withSuspense(
               <RoleRoute allowedRoles={ADMIN_ROLES}>
                 <AdminBillingOpsPage />
+              </RoleRoute>,
+            ),
+          },
+          {
+            path: 'staff/audit-logs',
+            element: withSuspense(
+              <RoleRoute allowedRoles={ADMIN_ROLES}>
+                <AdminAuditLogPage />
               </RoleRoute>,
             ),
           },

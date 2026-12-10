@@ -16,14 +16,16 @@ describe('offlineResponseQueue', () => {
     window.localStorage.clear();
   });
 
-  it('enqueues and deduplicates responses by item_id', () => {
+  it('enqueues and merges partial responses by item_id without losing queued answer or review flag', () => {
     enqueuePendingResponse(attemptId, { item_id: 101, selected_option_id: 1 });
+    enqueuePendingResponse(attemptId, { item_id: 101, is_marked_for_review: true });
     enqueuePendingResponse(attemptId, { item_id: 101, selected_option_id: 3 });
     enqueuePendingResponse(attemptId, { item_id: 102, answer_text: '210' });
 
     const pending = loadPendingResponses(attemptId);
     expect(Object.keys(pending)).toHaveLength(2);
     expect(pending[101].selected_option_id).toBe(3);
+    expect(pending[101].is_marked_for_review).toBe(true);
     expect(pending[102].answer_text).toBe('210');
   });
 
