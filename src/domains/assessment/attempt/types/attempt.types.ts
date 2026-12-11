@@ -15,11 +15,15 @@ export interface Attempt {
   exam: number;
   assessment_revision: number | null;
   exam_session?: number | null;
+  organization?: number | null;
+  class_group?: number | null;
   participant_id: number | null;
   status: AttemptStatus;
   started_at: string;
   expires_at: string | null;
   finished_at: string | null;
+  last_activity_at?: string | null;
+  extra_time_minutes?: number;
   remaining_seconds: number | null;
   violation_count?: number;
 }

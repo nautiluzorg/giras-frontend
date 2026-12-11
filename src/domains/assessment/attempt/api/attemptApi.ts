@@ -41,6 +41,11 @@ export async function getAttempt(attemptId: number): Promise<Attempt> {
   return response.data;
 }
 
+export async function sendAttemptHeartbeat(attemptId: number): Promise<Attempt> {
+  const response = await api.post<Attempt>(`/attempts/${attemptId}/heartbeat/`, {});
+  return response.data;
+}
+
 export async function startAttempt(
   examId: number,
   options?: StartAttemptOptions,

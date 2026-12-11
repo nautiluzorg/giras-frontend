@@ -17,6 +17,8 @@ export interface ParticipantProfileData {
   institution_name: string;
   email_verified: boolean;
   email_verified_at: string | null;
+  must_change_password?: boolean;
+  allow_public_ranking?: boolean;
   privacy_consent_accepted_at: string | null;
   privacy_policy_version: string;
 }
@@ -30,6 +32,7 @@ export interface UpdateMyProfilePayload {
   province?: string;
   city?: string;
   institution_name?: string;
+  allow_public_ranking?: boolean;
 }
 
 export interface UserProfile {

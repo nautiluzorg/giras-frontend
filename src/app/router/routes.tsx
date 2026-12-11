@@ -44,6 +44,21 @@ const AdminAuditLogPage = lazy(
 const OrdersPage = lazy(() => import('@/domains/billing/pages/OrdersPage'));
 const AdminOrdersPage = lazy(() => import('@/domains/billing/pages/AdminOrdersPage'));
 const AdminBillingOpsPage = lazy(() => import('@/domains/billing/pages/AdminBillingOpsPage'));
+const OrgManagementPage = lazy(() => import('@/domains/organization/pages/OrgManagementPage'));
+const OrgSubscriptionPage = lazy(() => import('@/domains/organization/pages/OrgSubscriptionPage'));
+const OrgQuestionBankPage = lazy(() => import('@/domains/organization/pages/OrgQuestionBankPage'));
+const OrgExamsPage = lazy(() => import('@/domains/organization/pages/OrgExamsPage'));
+const OrgMySessionsPage = lazy(() => import('@/domains/organization/pages/OrgMySessionsPage'));
+const OrgProctorMonitorPage = lazy(
+  () => import('@/domains/organization/pages/OrgProctorMonitorPage'),
+);
+const OrgGradingQueuePage = lazy(
+  () => import('@/domains/organization/pages/OrgGradingQueuePage'),
+);
+const OrgReportsPage = lazy(() => import('@/domains/organization/pages/OrgReportsPage'));
+const AdminOrganizationsPage = lazy(
+  () => import('@/domains/organization/pages/AdminOrganizationsPage'),
+);
 
 function RouteFallback() {
   return (
@@ -175,6 +190,46 @@ const router = createBrowserRouter([
                 <AdminBillingOpsPage />
               </RoleRoute>,
             ),
+          },
+          {
+            path: 'staff/organizations',
+            element: withSuspense(
+              <RoleRoute allowedRoles={ADMIN_ROLES}>
+                <AdminOrganizationsPage />
+              </RoleRoute>,
+            ),
+          },
+          {
+            path: 'org/:orgId/manage',
+            element: withSuspense(<OrgManagementPage />),
+          },
+          {
+            path: 'org/:orgId/subscription',
+            element: withSuspense(<OrgSubscriptionPage />),
+          },
+          {
+            path: 'org/:orgId/questions',
+            element: withSuspense(<OrgQuestionBankPage />),
+          },
+          {
+            path: 'org/:orgId/exams',
+            element: withSuspense(<OrgExamsPage />),
+          },
+          {
+            path: 'org/:orgId/my-sessions',
+            element: withSuspense(<OrgMySessionsPage />),
+          },
+          {
+            path: 'org/:orgId/sessions/:sessionId/monitor',
+            element: withSuspense(<OrgProctorMonitorPage />),
+          },
+          {
+            path: 'org/:orgId/grading',
+            element: withSuspense(<OrgGradingQueuePage />),
+          },
+          {
+            path: 'org/:orgId/reports',
+            element: withSuspense(<OrgReportsPage />),
           },
           {
             path: 'staff/audit-logs',

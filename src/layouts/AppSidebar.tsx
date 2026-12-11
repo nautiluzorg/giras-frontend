@@ -12,11 +12,19 @@ import {
 } from '@mui/material';
 
 import AnalyticsOutlinedIcon from '@mui/icons-material/AnalyticsOutlined';
+import ApartmentOutlinedIcon from '@mui/icons-material/ApartmentOutlined';
+import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
+import CardMembershipOutlinedIcon from '@mui/icons-material/CardMembershipOutlined';
+import CorporateFareOutlinedIcon from '@mui/icons-material/CorporateFareOutlined';
+import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
+import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
+import GradingOutlinedIcon from '@mui/icons-material/GradingOutlined';
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
+import LibraryBooksOutlinedIcon from '@mui/icons-material/LibraryBooksOutlined';
 import LocalMallOutlinedIcon from '@mui/icons-material/LocalMallOutlined';
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import QuizOutlinedIcon from '@mui/icons-material/QuizOutlined';
@@ -34,6 +42,13 @@ import {
   INTERNAL_STAFF_ROLES,
 } from '@/core/auth/auth.types';
 import { useAuthStore, userHasAnyRole } from '@/core/auth/authStore';
+import OrgSwitcher from '@/domains/organization/components/OrgSwitcher';
+import { useActiveOrganization } from '@/domains/organization/hooks/useOrganizations';
+import {
+  hasOrgRole,
+  ORG_STAFF_ROLES,
+  ORG_TEACHING_ROLES,
+} from '@/domains/organization/types/organization.types';
 
 export const DRAWER_WIDTH = 288;
 
@@ -63,8 +78,56 @@ function SidebarContent({ onMobileClose }: { onMobileClose: () => void }) {
   const canAuthor = userHasAnyRole(user, AUTHOR_ROLES);
   const isStaff = userHasAnyRole(user, INTERNAL_STAFF_ROLES);
   const isAdmin = userHasAnyRole(user, ADMIN_ROLES);
+  const { activeOrg } = useActiveOrganization();
 
   const primaryRole = user?.roles?.[0] ?? 'User';
+
+  const orgNavItems: NavItem[] = [];
+  if (activeOrg) {
+    orgNavItems.push(
+      {
+        label: 'Jadwal Sesi Ujian',
+        icon: <EventAvailableOutlinedIcon />,
+        to: `/org/${activeOrg.id}/my-sessions`,
+      },
+      {
+        label: 'Laporan & Ranking',
+        icon: <AssessmentOutlinedIcon />,
+        to: `/org/${activeOrg.id}/reports`,
+      },
+    );
+    if (hasOrgRole(activeOrg.my_role, ORG_TEACHING_ROLES, isAdmin)) {
+      orgNavItems.push({
+        label: 'Koreksi Uraian',
+        icon: <GradingOutlinedIcon />,
+        to: `/org/${activeOrg.id}/grading`,
+      });
+    }
+    if (hasOrgRole(activeOrg.my_role, ORG_STAFF_ROLES, isAdmin)) {
+      orgNavItems.push(
+        {
+          label: 'Bank Soal Institusi',
+          icon: <LibraryBooksOutlinedIcon />,
+          to: `/org/${activeOrg.id}/questions`,
+        },
+        {
+          label: 'Ujian & Sesi Institusi',
+          icon: <EventNoteOutlinedIcon />,
+          to: `/org/${activeOrg.id}/exams`,
+        },
+        {
+          label: 'Manajemen Institusi',
+          icon: <ApartmentOutlinedIcon />,
+          to: `/org/${activeOrg.id}/manage`,
+        },
+        {
+          label: 'Langganan & Kuota',
+          icon: <CardMembershipOutlinedIcon />,
+          to: `/org/${activeOrg.id}/subscription`,
+        },
+      );
+    }
+  }
 
   const staffNavItems: NavItem[] = [];
   if (canAuthor) {
@@ -99,6 +162,11 @@ function SidebarContent({ onMobileClose }: { onMobileClose: () => void }) {
         label: 'Paket, Voucher & Analytics',
         icon: <InsightsOutlinedIcon />,
         to: '/staff/billing',
+      },
+      {
+        label: 'Institusi & Langganan B2B',
+        icon: <CorporateFareOutlinedIcon />,
+        to: '/staff/organizations',
       },
       {
         label: 'Audit Log Admin',
@@ -173,42 +241,7 @@ function SidebarContent({ onMobileClose }: { onMobileClose: () => void }) {
         </Box>
 
         <Box sx={{ px: 2 }}>
-          <Box
-            sx={{
-              p: 1.5,
-              borderRadius: 3,
-              bgcolor: '#eff4ff',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1.5,
-            }}
-          >
-            <Box
-              sx={{
-                width: 10,
-                height: 10,
-                borderRadius: '50%',
-                bgcolor: '#1d4ed8',
-                boxShadow: '0 0 0 4px rgba(29,78,216,.12)',
-              }}
-            />
-            <Box>
-              <Typography
-                sx={{
-                  color: '#434655',
-                  fontSize: 10,
-                  fontWeight: 700,
-                  letterSpacing: '.06em',
-                  textTransform: 'uppercase',
-                }}
-              >
-                {isStaff ? 'Workspace Internal' : 'Mode Peserta Aktif'}
-              </Typography>
-              <Typography sx={{ color: '#0b1c30', fontSize: 13, fontWeight: 700, mt: 0.25 }}>
-                {isStaff ? 'Authoring & Analytics' : 'CAT Simulation Ready'}
-              </Typography>
-            </Box>
-          </Box>
+          <OrgSwitcher onAfterSwitch={onMobileClose} />
         </Box>
 
         <List disablePadding sx={{ px: 2, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
@@ -216,6 +249,30 @@ function SidebarContent({ onMobileClose }: { onMobileClose: () => void }) {
             <SidebarNavLink key={item.label} item={item} onMobileClose={onMobileClose} />
           ))}
         </List>
+
+        {orgNavItems.length > 0 && activeOrg && (
+          <Box sx={{ px: 2 }}>
+            <Divider sx={{ mb: 1.5 }} />
+            <Typography
+              sx={{
+                px: 1.5,
+                mb: 0.75,
+                color: '#1d4ed8',
+                fontSize: 10,
+                fontWeight: 800,
+                letterSpacing: '.08em',
+                textTransform: 'uppercase',
+              }}
+            >
+              Portal Institusi &bull; {activeOrg.code}
+            </Typography>
+            <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              {orgNavItems.map((item) => (
+                <SidebarNavLink key={item.label} item={item} onMobileClose={onMobileClose} />
+              ))}
+            </List>
+          </Box>
+        )}
 
         {staffNavItems.length > 0 && (
           <Box sx={{ px: 2 }}>

@@ -14,9 +14,11 @@ import {
   DialogContentText,
   DialogTitle,
   Divider,
+  FormControlLabel,
   Grid,
   MenuItem,
   Stack,
+  Switch,
   TextField,
   Typography,
 } from '@mui/material';
@@ -34,12 +36,14 @@ import { getApiErrorMessage } from '@/core/api/apiError';
 import {
   changePassword,
   deactivateAccount,
+  fetchCurrentUser,
   resendVerificationEmail,
   updateMyProfile,
 } from '@/core/auth/authApi';
 import type { TargetAssessment } from '@/core/auth/auth.types';
 import { useAuthStore } from '@/core/auth/authStore';
 import { useCatalogTaxonomy } from '@/domains/assessment/catalog/hooks/useCatalogTaxonomy';
+import { useOrgContextStore } from '@/domains/organization/stores/orgContextStore';
 
 export default function ProfilePage() {
   const user = useAuthStore((state) => state.user);
@@ -52,6 +56,7 @@ function ProfilePageContent() {
   const user = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
   const clearAuth = useAuthStore((state) => state.clearAuth);
+  const clearOrgContext = useOrgContextStore((state) => state.clearOrgContext);
   const taxonomyQuery = useCatalogTaxonomy();
 
   // Profile form state
@@ -69,6 +74,9 @@ function ProfilePageContent() {
   const [province, setProvince] = useState(user?.profile?.province ?? '');
   const [city, setCity] = useState(user?.profile?.city ?? '');
   const [institutionName, setInstitutionName] = useState(user?.profile?.institution_name ?? '');
+  const [allowPublicRanking, setAllowPublicRanking] = useState<boolean>(
+    user?.profile?.allow_public_ranking ?? true,
+  );
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [profileSuccess, setProfileSuccess] = useState('');
@@ -120,6 +128,7 @@ function ProfilePageContent() {
         province: province.trim(),
         city: city.trim(),
         institution_name: institutionName.trim(),
+        allow_public_ranking: allowPublicRanking,
       });
       setUser(updatedUser);
       setProfileSuccess('Profil berhasil diperbarui.');
@@ -178,6 +187,12 @@ function ProfilePageContent() {
     setSavingPassword(true);
     try {
       const res = await changePassword(oldPassword, newPassword);
+      try {
+        const refreshedUser = await fetchCurrentUser();
+        setUser(refreshedUser);
+      } catch {
+        // Keep current user if refresh transiently fails; password change already succeeded
+      }
       setPasswordSuccess(res.detail || 'Password berhasil diubah.');
       setOldPassword('');
       setNewPassword('');
@@ -204,6 +219,7 @@ function ProfilePageContent() {
       await deactivateAccount(deactivatePassword);
       setDeactivateOpen(false);
       clearAuth();
+      clearOrgContext();
       queryClient.clear();
       navigate('/login', { replace: true });
     } catch (err) {
@@ -444,6 +460,39 @@ function ProfilePageContent() {
                       disabled={savingProfile}
                     />
                   </Grid>
+                  <Grid size={{ xs: 12 }}>
+                    <Box
+                      sx={{
+                        p: 2,
+                        borderRadius: 2.5,
+                        bgcolor: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                      }}
+                    >
+                      <FormControlLabel
+                        control={
+                          <Switch
+                            checked={allowPublicRanking}
+                            onChange={(event) => setAllowPublicRanking(event.target.checked)}
+                            disabled={savingProfile}
+                          />
+                        }
+                        label={
+                          <Box>
+                            <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }}>
+                              Tampilkan nama saya pada peringkat &amp; leaderboard
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              Jika dinonaktifkan, nama Anda akan ditampilkan sebagai peserta anonim
+                              pada leaderboard publik dan ranking internal bagi siswa lain (guru /
+                              admin institusi tetap dapat melihat identitas untuk evaluasi).
+                            </Typography>
+                          </Box>
+                        }
+                        sx={{ alignItems: 'flex-start', m: 0, gap: 1 }}
+                      />
+                    </Box>
+                  </Grid>
                 </Grid>
 
                 <Box sx={{ mt: 3, display: 'flex', justifyContent: 'flex-end' }}>
@@ -471,7 +520,16 @@ function ProfilePageContent() {
         <Grid size={{ xs: 12, lg: 5 }}>
           <Stack sx={{ gap: 3 }}>
             {/* Change Password */}
-            <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #e5eeff' }}>
+            <Card
+              id="change-password"
+              elevation={0}
+              sx={{
+                borderRadius: 3,
+                border: '1px solid',
+                borderColor: user?.profile?.must_change_password ? '#f59e0b' : '#e5eeff',
+                bgcolor: user?.profile?.must_change_password ? '#fffdf5' : '#fff',
+              }}
+            >
               <CardContent sx={{ p: 3 }}>
                 <Stack direction="row" sx={{ alignItems: 'center', gap: 1, mb: 0.5 }}>
                   <LockResetOutlinedIcon sx={{ color: '#1d4ed8' }} />

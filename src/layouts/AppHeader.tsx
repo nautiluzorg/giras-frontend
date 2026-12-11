@@ -20,6 +20,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { logoutSession } from '@/core/auth/authApi';
 import { useAuthStore } from '@/core/auth/authStore';
+import { useOrgContextStore } from '@/domains/organization/stores/orgContextStore';
 
 import { DRAWER_WIDTH } from './AppSidebar';
 
@@ -33,6 +34,7 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
   const user = useAuthStore((state) => state.user);
   const refreshToken = useAuthStore((state) => state.refreshToken);
   const clearAuth = useAuthStore((state) => state.clearAuth);
+  const clearOrgContext = useOrgContextStore((state) => state.clearOrgContext);
 
   const displayName = user?.profile?.full_name?.trim() || user?.username || 'Pengguna GIRAS';
   const roleLabel = user?.roles?.length ? user.roles.join(' • ') : 'Terautentikasi';
@@ -47,6 +49,7 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
   const handleLogout = async () => {
     await logoutSession(refreshToken);
     clearAuth();
+    clearOrgContext();
     queryClient.clear();
     navigate('/login', { replace: true });
   };

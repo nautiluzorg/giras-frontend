@@ -41,7 +41,7 @@ import { getApiErrorMessage } from '@/core/api/apiError';
 import { useAuthStore } from '@/core/auth/authStore';
 
 import { useExam } from '../../exam/hooks/useExam';
-import { saveAttemptResponse, submitAttempt } from '../api/attemptApi';
+import { saveAttemptResponse, sendAttemptHeartbeat, submitAttempt } from '../api/attemptApi';
 import AttemptQuestionCard from '../components/AttemptQuestionCard';
 import ExamQuestionNavigator from '../components/ExamQuestionNavigator';
 import ExamTimer from '../components/ExamTimer';
@@ -96,6 +96,7 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
   const pendingTextPayloadsRef = useRef<Record<number, SaveAttemptResponsePayload>>({});
   const hydratedAttemptRef = useRef<number | null>(null);
   const flushingRef = useRef(false);
+  const prevExtraTimeRef = useRef<number | null>(null);
 
   const {
     data: attempt,
@@ -271,6 +272,57 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
       window.clearInterval(intervalId);
     };
   }, [flushPendingQueue, isOnline, pendingCount]);
+
+  // Periodic heartbeat to report live proctor connectivity and receive extend-time / force-submit updates
+  const attemptStatus = attempt?.status;
+  const initialExtraTime = attempt?.extra_time_minutes ?? 0;
+  useEffect(() => {
+    if (attemptStatus !== 'IN_PROGRESS' || !isOnline) {
+      return;
+    }
+
+    if (prevExtraTimeRef.current === null) {
+      prevExtraTimeRef.current = initialExtraTime;
+    }
+
+    let cancelled = false;
+    const pingHeartbeat = async () => {
+      try {
+        const updated = await sendAttemptHeartbeat(attemptIdNumber);
+        if (cancelled) return;
+        const prevExtra = prevExtraTimeRef.current ?? 0;
+        const nextExtra = updated.extra_time_minutes ?? 0;
+        if (nextExtra > prevExtra) {
+          const addedMinutes = nextExtra - prevExtra;
+          setSnackbarMessage({
+            severity: 'info',
+            text: `Pengawas menambahkan waktu pengerjaan sebesar +${addedMinutes} menit.`,
+          });
+        }
+        prevExtraTimeRef.current = nextExtra;
+        queryClient.setQueryData(['attempt', attemptIdNumber], updated);
+      } catch {
+        // Transient network hiccup; next interval will retry
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      void pingHeartbeat();
+    }, 30_000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void pingHeartbeat();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [attemptIdNumber, attemptStatus, initialExtraTime, isOnline, queryClient]);
 
   // Warn before closing tab if unsynced answers exist
   useEffect(() => {
