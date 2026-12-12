@@ -10,6 +10,43 @@ export type QuestionType =
   | 'MATCHING'
   | 'PASSAGE_BASED';
 
+export type ExamNavigationMode = 'FREE' | 'LINEAR_LOCKED_SECTION';
+
+export interface AttemptSectionProgress {
+  section_id: number;
+  code: string;
+  name: string;
+  section_order: number;
+  duration_minutes: number | null;
+  status: 'LOCKED' | 'ACTIVE' | 'COMPLETED' | 'EXPIRED';
+  started_at: string | null;
+  expires_at: string | null;
+  completed_at: string | null;
+  remaining_seconds: number | null;
+}
+
+export interface AttemptSectionAdvanceResponse {
+  attempt_id: number;
+  active_section_id: number | null;
+  all_sections_completed: boolean;
+  section_progress: AttemptSectionProgress[];
+}
+
+export interface AttemptAssetSnapshot {
+  id: number;
+  asset_type: 'IMAGE' | 'AUDIO' | 'DOCUMENT';
+  title: string;
+  file_url: string;
+  mime_type: string;
+  file_size_bytes: number;
+  duration_seconds: number | null;
+  max_plays: number;
+  play_count: number;
+  remaining_plays: number | null;
+  can_play: boolean;
+  display_order: number;
+}
+
 export interface Attempt {
   id: number;
   exam: number;
@@ -26,6 +63,10 @@ export interface Attempt {
   extra_time_minutes?: number;
   remaining_seconds: number | null;
   violation_count?: number;
+  navigation_mode?: ExamNavigationMode;
+  instructions?: string;
+  active_section_id?: number | null;
+  section_progress?: AttemptSectionProgress[];
 }
 
 export interface StartAttemptOptions {
@@ -50,6 +91,7 @@ export interface AttemptStimulusInfo {
   title: string;
   content: string;
   media_url: string;
+  assets?: AttemptAssetSnapshot[];
 }
 
 export interface AttemptOptionSnapshot {
@@ -64,6 +106,7 @@ export interface AttemptSavedResponse {
   selected_option_id: number | null;
   selected_option_ids: number[];
   answer_text: string;
+  matching_answers?: Record<string, string>;
   is_marked_for_review?: boolean;
   answered_at: string;
 }
@@ -77,7 +120,9 @@ export interface AttemptQuestionSnapshot {
   weight: string;
   section?: AttemptSectionInfo | null;
   stimulus?: AttemptStimulusInfo | null;
+  assets?: AttemptAssetSnapshot[];
   options: AttemptOptionSnapshot[];
+  matching_targets?: string[];
   saved_response: AttemptSavedResponse | null;
 }
 
@@ -86,6 +131,7 @@ export interface SaveAttemptResponsePayload {
   selected_option_id?: number | null;
   selected_option_ids?: number[] | null;
   answer_text?: string;
+  matching_answers?: Record<string, string> | null;
   is_marked_for_review?: boolean;
 }
 
@@ -96,6 +142,7 @@ export interface SavedAttemptResponseResult {
   selected_option: number | null;
   selected_option_ids: number[];
   answer_text: string;
+  matching_answers?: Record<string, string>;
   is_marked_for_review?: boolean;
   answered_at: string;
 }
@@ -106,8 +153,61 @@ export interface AttemptScore {
   percentage: string;
   is_passed: boolean | null;
   scaled_score: string | null;
+  scaled_score_label?: string;
   calculation_version: string;
   calculated_at: string;
+}
+
+export interface AttemptDimensionProfileItem {
+  dimension_id: number | null;
+  framework_code: string;
+  code: string;
+  name: string;
+  color_hex: string;
+  raw_score: string;
+  max_possible_score: string;
+  percentage: string;
+  rank: number;
+  band_label: string;
+  interpretation_summary: string;
+  recommendations: string;
+}
+
+export interface AttemptDimensionProfileSummary {
+  is_non_diagnostic: boolean;
+  disclaimer: string;
+  dominant_dimensions: {
+    code: string;
+    name: string;
+    percentage: string;
+    band_label: string;
+  }[];
+  dimensions: AttemptDimensionProfileItem[];
+}
+
+export interface ExamScoreDistributionBin {
+  label: string;
+  min_pct: number;
+  max_pct: number;
+  count: number;
+}
+
+export interface ExamScoreDistribution {
+  exam_id: number;
+  exam_title: string;
+  attempt_count: number;
+  pass_count: number;
+  pass_rate_pct: number | null;
+  mean_score: number | null;
+  std_dev: number | null;
+  min_score: number | null;
+  max_score: number | null;
+  q1: number | null;
+  median: number | null;
+  q3: number | null;
+  mean_percentage: number | null;
+  mean_scaled_score: number | null;
+  histogram: ExamScoreDistributionBin[];
 }
 
 export interface AttemptSectionScore {
@@ -126,6 +226,7 @@ export interface SubmitAttemptResponse {
   attempt: Attempt;
   score: AttemptScore;
   section_scores: AttemptSectionScore[];
+  dimension_profile?: AttemptDimensionProfileSummary | null;
 }
 
 export interface DiagnosticMetricBase {
@@ -157,6 +258,12 @@ export interface CompetencyDiagnosticItem extends DiagnosticMetricBase {
   competency_name: string;
 }
 
+export interface MatchingPairResult {
+  option_id: number;
+  prompt: string;
+  match_target: string;
+}
+
 export interface AttemptResultItem {
   item_id: number;
   question_order: number;
@@ -171,6 +278,8 @@ export interface AttemptResultItem {
   selected_option_id: number | null;
   selected_option_ids: number[];
   answer_text: string;
+  matching_answers?: Record<string, string>;
+  correct_matching_pairs?: MatchingPairResult[];
   is_marked_for_review?: boolean;
   is_correct: boolean | null;
   score: string;
@@ -186,6 +295,7 @@ export interface AttemptResultResponse {
   subject_diagnostics?: SubjectDiagnosticItem[];
   topic_diagnostics?: TopicDiagnosticItem[];
   competency_diagnostics?: CompetencyDiagnosticItem[];
+  dimension_profile?: AttemptDimensionProfileSummary | null;
   items: AttemptResultItem[];
 }
 

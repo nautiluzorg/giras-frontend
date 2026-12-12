@@ -46,6 +46,7 @@ import { useAuthStore } from '@/core/auth/authStore';
 import { getExamLeaderboard } from '@/domains/assessment/exam/api/examApi';
 
 import { reportQuestionIssue } from '../api/attemptApi';
+import DimensionProfileCard from '../components/DimensionProfileCard';
 import { useAttemptResult } from '../hooks/useAttemptResult';
 import type { AttemptResultItem, QuestionIssueType } from '../types/attempt.types';
 
@@ -269,6 +270,15 @@ export default function AttemptResultPage() {
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                 Persentase nilai akhir: <strong>{Number(score.percentage).toFixed(2)}%</strong>
               </Typography>
+              {score.scaled_score != null && (
+                <Chip
+                  size="small"
+                  color="primary"
+                  variant="outlined"
+                  label={`${score.scaled_score_label || 'Skor Skala'}: ${Number(score.scaled_score).toFixed(score.scaled_score.endsWith('.000') ? 0 : 2)}`}
+                  sx={{ mt: 1, fontWeight: 800 }}
+                />
+              )}
             </Box>
 
             <Stack
@@ -307,6 +317,8 @@ export default function AttemptResultPage() {
             sx={{ mt: 2.5, height: 10, borderRadius: 99, bgcolor: '#e5eeff' }}
           />
         </Paper>
+
+        {data.dimension_profile && <DimensionProfileCard profile={data.dimension_profile} />}
 
         {section_scores && section_scores.length > 0 && (
           <Box sx={{ mt: 3 }}>
@@ -584,6 +596,68 @@ export default function AttemptResultPage() {
                     <strong>Jawaban Anda:</strong> {item.answer_text}
                   </Alert>
                 )}
+
+                {item.question_type === 'MATCHING' &&
+                  ((item.correct_matching_pairs && item.correct_matching_pairs.length > 0) ||
+                    (item.matching_answers && Object.keys(item.matching_answers).length > 0)) && (
+                    <Box
+                      sx={{
+                        mb: 1.5,
+                        border: '1px solid #e2e8f0',
+                        borderRadius: 2,
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <Table size="small">
+                        <TableHead>
+                          <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                            <TableCell sx={{ fontWeight: 700 }}>Premis Kiri</TableCell>
+                            <TableCell sx={{ fontWeight: 700 }}>Jawaban Anda</TableCell>
+                            {item.correct_matching_pairs &&
+                              item.correct_matching_pairs.length > 0 && (
+                                <TableCell sx={{ fontWeight: 700 }}>Kunci Pasangan</TableCell>
+                              )}
+                          </TableRow>
+                        </TableHead>
+                        <TableBody>
+                          {item.correct_matching_pairs && item.correct_matching_pairs.length > 0
+                            ? item.correct_matching_pairs.map((pair) => {
+                                const userAns =
+                                  item.matching_answers?.[String(pair.option_id)] ?? '';
+                                const isMatch =
+                                  userAns.trim().toLowerCase() ===
+                                  pair.match_target.trim().toLowerCase();
+                                return (
+                                  <TableRow key={pair.option_id}>
+                                    <TableCell>
+                                      <MathText text={pair.prompt} component="span" />
+                                    </TableCell>
+                                    <TableCell>
+                                      <Chip
+                                        size="small"
+                                        label={userAns || 'Tidak dijawab'}
+                                        color={
+                                          !userAns ? 'default' : isMatch ? 'success' : 'error'
+                                        }
+                                        variant={userAns ? 'filled' : 'outlined'}
+                                      />
+                                    </TableCell>
+                                    <TableCell sx={{ fontWeight: 700, color: 'success.dark' }}>
+                                      {pair.match_target}
+                                    </TableCell>
+                                  </TableRow>
+                                );
+                              })
+                            : Object.entries(item.matching_answers ?? {}).map(([optId, ans]) => (
+                                <TableRow key={optId}>
+                                  <TableCell>Pasangan #{optId}</TableCell>
+                                  <TableCell>{ans || '-'}</TableCell>
+                                </TableRow>
+                              ))}
+                        </TableBody>
+                      </Table>
+                    </Box>
+                  )}
 
                 {item.grading_notes && (
                   <Alert severity="warning" sx={{ mb: 1.5 }}>

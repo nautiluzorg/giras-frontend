@@ -9,6 +9,7 @@ export interface LocalAnswerValue {
   selectedOptionId?: number | null;
   selectedOptionIds?: number[];
   answerText?: string;
+  matchingAnswers?: Record<string, string>;
 }
 
 export function hasAnswerValue(value: LocalAnswerValue | undefined): boolean {
@@ -16,6 +17,12 @@ export function hasAnswerValue(value: LocalAnswerValue | undefined): boolean {
   if (value.selectedOptionId != null) return true;
   if (value.selectedOptionIds && value.selectedOptionIds.length > 0) return true;
   if (value.answerText && value.answerText.trim().length > 0) return true;
+  if (
+    value.matchingAnswers &&
+    Object.values(value.matchingAnswers).some((target) => target.trim().length > 0)
+  ) {
+    return true;
+  }
   return false;
 }
 
@@ -41,6 +48,7 @@ interface AttemptState {
   setAnswer: (questionId: number, optionId: number) => void;
   setMultiAnswer: (questionId: number, optionIds: number[]) => void;
   setTextAnswer: (questionId: number, text: string) => void;
+  setMatchingAnswer: (questionId: number, matchingAnswers: Record<string, string>) => void;
   toggleMarkForReview: (questionId: number) => void;
   isQuestionAnswered: (questionId: number) => boolean;
   isQuestionMarkedForReview: (questionId: number) => boolean;
@@ -98,6 +106,7 @@ export const useAttemptStore = create<AttemptState>((set, get) => ({
             selectedOptionId: q.saved_response.selected_option_id,
             selectedOptionIds: q.saved_response.selected_option_ids ?? [],
             answerText: q.saved_response.answer_text ?? '',
+            matchingAnswers: q.saved_response.matching_answers ?? {},
           };
           if (q.saved_response.is_marked_for_review === true) {
             nextMarked[q.id] = true;
@@ -109,7 +118,8 @@ export const useAttemptStore = create<AttemptState>((set, get) => ({
           const hasAnswerOverride =
             'selected_option_id' in payload ||
             'selected_option_ids' in payload ||
-            'answer_text' in payload;
+            'answer_text' in payload ||
+            'matching_answers' in payload;
           if (hasAnswerOverride) {
             const existing = nextAnswers[payload.item_id];
             nextAnswers[payload.item_id] = {
@@ -125,6 +135,10 @@ export const useAttemptStore = create<AttemptState>((set, get) => ({
                 'answer_text' in payload
                   ? (payload.answer_text ?? '')
                   : (existing?.answerText ?? ''),
+              matchingAnswers:
+                'matching_answers' in payload
+                  ? (payload.matching_answers ?? {})
+                  : (existing?.matchingAnswers ?? {}),
             };
           }
           if (typeof payload.is_marked_for_review === 'boolean') {
@@ -201,6 +215,19 @@ export const useAttemptStore = create<AttemptState>((set, get) => ({
       answers: {
         ...state.answers,
         [questionId]: { selectedOptionId: null, selectedOptionIds: [], answerText: text },
+      },
+    })),
+
+  setMatchingAnswer: (questionId, matchingAnswers) =>
+    set((state) => ({
+      answers: {
+        ...state.answers,
+        [questionId]: {
+          selectedOptionId: null,
+          selectedOptionIds: [],
+          answerText: '',
+          matchingAnswers,
+        },
       },
     })),
 

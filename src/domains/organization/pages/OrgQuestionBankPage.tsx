@@ -81,6 +81,7 @@ const QUESTION_TYPE_OPTIONS = [
   { value: 'SINGLE_CHOICE', label: 'Pilihan Ganda (Tunggal)' },
   { value: 'MULTIPLE_CHOICE', label: 'Pilihan Ganda Kompleks' },
   { value: 'TRUE_FALSE', label: 'Benar / Salah' },
+  { value: 'MATCHING', label: 'Menjodohkan (Matching)' },
   { value: 'SHORT_ANSWER', label: 'Isian Singkat' },
   { value: 'NUMERICAL', label: 'Numerik' },
   { value: 'ESSAY', label: 'Uraian (Essay)' },
@@ -564,14 +565,15 @@ function OrgCreateQuestionDialog({
   const [explanation, setExplanation] = useState('');
   const [expectedAnswer, setExpectedAnswer] = useState('');
   const [options, setOptions] = useState([
-    { option_text: '', is_correct: true },
-    { option_text: '', is_correct: false },
-    { option_text: '', is_correct: false },
-    { option_text: '', is_correct: false },
+    { option_text: '', match_target: '', is_correct: true },
+    { option_text: '', match_target: '', is_correct: false },
+    { option_text: '', match_target: '', is_correct: false },
+    { option_text: '', match_target: '', is_correct: false },
   ]);
   const [error, setError] = useState('');
 
   const isChoiceType = ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE'].includes(questionType);
+  const isMatchingType = questionType === 'MATCHING';
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -581,20 +583,31 @@ function OrgCreateQuestionDialog({
         difficulty,
         explanation: explanation.trim(),
         question_bank_id: bankId ? Number(bankId) : null,
-        ...(!isChoiceType && expectedAnswer.trim()
+        ...(!isChoiceType && !isMatchingType && expectedAnswer.trim()
           ? { expected_answer_text: expectedAnswer.trim() }
           : {}),
-        ...(isChoiceType
+        ...(isMatchingType
           ? {
               options: options
-                .filter((opt) => opt.option_text.trim())
+                .filter((opt) => opt.option_text.trim() && opt.match_target.trim())
                 .map((opt, idx) => ({
                   option_text: opt.option_text.trim(),
-                  is_correct: opt.is_correct,
+                  match_target: opt.match_target.trim(),
+                  is_correct: true,
                   order: idx + 1,
                 })),
             }
-          : {}),
+          : isChoiceType
+            ? {
+                options: options
+                  .filter((opt) => opt.option_text.trim())
+                  .map((opt, idx) => ({
+                    option_text: opt.option_text.trim(),
+                    is_correct: opt.is_correct,
+                    order: idx + 1,
+                  })),
+              }
+            : {}),
       }),
     onSuccess: () => {
       onCreated();
@@ -602,10 +615,10 @@ function OrgCreateQuestionDialog({
       setExplanation('');
       setExpectedAnswer('');
       setOptions([
-        { option_text: '', is_correct: true },
-        { option_text: '', is_correct: false },
-        { option_text: '', is_correct: false },
-        { option_text: '', is_correct: false },
+        { option_text: '', match_target: '', is_correct: true },
+        { option_text: '', match_target: '', is_correct: false },
+        { option_text: '', match_target: '', is_correct: false },
+        { option_text: '', match_target: '', is_correct: false },
       ]);
       setError('');
       onClose();
@@ -632,8 +645,14 @@ function OrgCreateQuestionDialog({
                 setQuestionType(next);
                 if (next === 'TRUE_FALSE') {
                   setOptions([
-                    { option_text: 'Benar', is_correct: true },
-                    { option_text: 'Salah', is_correct: false },
+                    { option_text: 'Benar', match_target: '', is_correct: true },
+                    { option_text: 'Salah', match_target: '', is_correct: false },
+                  ]);
+                } else if (next === 'MATCHING') {
+                  setOptions([
+                    { option_text: '', match_target: '', is_correct: true },
+                    { option_text: '', match_target: '', is_correct: true },
+                    { option_text: '', match_target: '', is_correct: true },
                   ]);
                 }
               }}
@@ -682,7 +701,58 @@ function OrgCreateQuestionDialog({
             onChange={(event) => setQuestionText(event.target.value)}
           />
 
-          {isChoiceType ? (
+          {isMatchingType ? (
+            <Box>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+                Pasangan Menjodohkan (Premis Kiri ↔ Target Kanan)
+              </Typography>
+              <Stack sx={{ gap: 1 }}>
+                {options.map((opt, idx) => (
+                  <Stack key={idx} direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label={`Premis Kiri #${idx + 1}`}
+                      value={opt.option_text}
+                      onChange={(event) => {
+                        const val = event.target.value;
+                        setOptions((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, option_text: val } : item)),
+                        );
+                      }}
+                    />
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label={`Pasangan Kanan #${idx + 1}`}
+                      value={opt.match_target}
+                      onChange={(event) => {
+                        const val = event.target.value;
+                        setOptions((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, match_target: val } : item)),
+                        );
+                      }}
+                    />
+                  </Stack>
+                ))}
+                {options.length < 8 && (
+                  <Box>
+                    <Button
+                      size="small"
+                      onClick={() =>
+                        setOptions((prev) => [
+                          ...prev,
+                          { option_text: '', match_target: '', is_correct: true },
+                        ])
+                      }
+                    >
+                      + Tambah Pasangan
+                    </Button>
+                  </Box>
+                )}
+              </Stack>
+            </Box>
+          ) : isChoiceType ? (
             <Box>
               <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
                 Pilihan Jawaban (centang kunci benar)
@@ -723,7 +793,10 @@ function OrgCreateQuestionDialog({
                     <Button
                       size="small"
                       onClick={() =>
-                        setOptions((prev) => [...prev, { option_text: '', is_correct: false }])
+                        setOptions((prev) => [
+                          ...prev,
+                          { option_text: '', match_target: '', is_correct: false },
+                        ])
                       }
                     >
                       + Tambah Opsi E
@@ -895,6 +968,11 @@ function OrgQuestionDetailDialog({
                     </Typography>
                     <Box sx={{ flex: 1 }}>
                       <MathText text={opt.option_text} />
+                      {detail.question_type === 'MATCHING' && opt.match_target && (
+                        <Typography variant="caption" color="primary" sx={{ fontWeight: 700, display: 'block' }}>
+                          → {opt.match_target}
+                        </Typography>
+                      )}
                     </Box>
                     {opt.is_correct && (
                       <Chip size="small" color="success" label="Kunci" />

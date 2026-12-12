@@ -20,6 +20,7 @@ import CorporateFareOutlinedIcon from '@mui/icons-material/CorporateFareOutlined
 import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
+import FitnessCenterOutlinedIcon from '@mui/icons-material/FitnessCenterOutlined';
 import GradingOutlinedIcon from '@mui/icons-material/GradingOutlined';
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
@@ -29,10 +30,13 @@ import LocalMallOutlinedIcon from '@mui/icons-material/LocalMallOutlined';
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import QuizOutlinedIcon from '@mui/icons-material/QuizOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import SpaceDashboardOutlinedIcon from '@mui/icons-material/SpaceDashboardOutlined';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
 import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
+import WorkOutlineOutlinedIcon from '@mui/icons-material/WorkOutlineOutlined';
+import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOutlined';
 
 import { NavLink } from 'react-router-dom';
 
@@ -46,8 +50,10 @@ import OrgSwitcher from '@/domains/organization/components/OrgSwitcher';
 import { useActiveOrganization } from '@/domains/organization/hooks/useOrganizations';
 import {
   hasOrgRole,
+  ORG_HR_ROLES,
   ORG_STAFF_ROLES,
   ORG_TEACHING_ROLES,
+  ORG_TRAINER_ROLES,
 } from '@/domains/organization/types/organization.types';
 
 export const DRAWER_WIDTH = 288;
@@ -70,6 +76,7 @@ const participantNavItems: NavItem[] = [
   { label: 'Katalog Paket & Voucher', icon: <LocalMallOutlinedIcon />, to: '/packages' },
   { label: 'Pesanan Saya', icon: <ReceiptLongOutlinedIcon />, to: '/orders' },
   { label: 'Riwayat & Hasil Skor', icon: <FactCheckOutlinedIcon />, to: '/attempts/history' },
+  { label: 'Kesiapan Non-CBT', icon: <FitnessCenterOutlinedIcon />, to: '/readiness' },
   { label: 'Pengaturan Profil', icon: <SettingsOutlinedIcon />, to: '/profile' },
 ];
 
@@ -91,6 +98,11 @@ function SidebarContent({ onMobileClose }: { onMobileClose: () => void }) {
         to: `/org/${activeOrg.id}/my-sessions`,
       },
       {
+        label: 'Pelatihan Saya',
+        icon: <SchoolOutlinedIcon />,
+        to: `/org/${activeOrg.id}/my-trainings`,
+      },
+      {
         label: 'Laporan & Ranking',
         icon: <AssessmentOutlinedIcon />,
         to: `/org/${activeOrg.id}/reports`,
@@ -101,6 +113,20 @@ function SidebarContent({ onMobileClose }: { onMobileClose: () => void }) {
         label: 'Koreksi Uraian',
         icon: <GradingOutlinedIcon />,
         to: `/org/${activeOrg.id}/grading`,
+      });
+    }
+    if (hasOrgRole(activeOrg.my_role, ORG_HR_ROLES, isAdmin)) {
+      orgNavItems.push({
+        label: 'Rekrutmen & HR',
+        icon: <WorkOutlineOutlinedIcon />,
+        to: `/org/${activeOrg.id}/recruitment`,
+      });
+    }
+    if (hasOrgRole(activeOrg.my_role, ORG_TRAINER_ROLES, isAdmin)) {
+      orgNavItems.push({
+        label: 'Program Training',
+        icon: <WorkspacePremiumOutlinedIcon />,
+        to: `/org/${activeOrg.id}/training`,
       });
     }
     if (hasOrgRole(activeOrg.my_role, ORG_STAFF_ROLES, isAdmin)) {

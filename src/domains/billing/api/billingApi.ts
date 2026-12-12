@@ -4,9 +4,11 @@ import type { PaginatedResponse, PaginationParams } from '@/core/api/pagination'
 import type {
   AdminAnalyticsData,
   AdminVoucherRecord,
+  B2CSubscriptionPlan,
   OrderRecord,
   OrderStatus,
   TryoutPackage,
+  UserSubscriptionRecord,
   VoucherDiscountType,
   VoucherPreview,
 } from '../types/billing.types';
@@ -210,5 +212,47 @@ export async function generateAdminVoucherBatch(payload: {
 
 export async function getAdminAnalytics(): Promise<AdminAnalyticsData> {
   const response = await api.get<AdminAnalyticsData>('/billing/admin/analytics/');
+  return response.data;
+}
+
+export async function listB2CPlans(): Promise<B2CSubscriptionPlan[]> {
+  const response = await api.get<B2CSubscriptionPlan[]>('/billing/b2c-plans/');
+  return response.data;
+}
+
+export async function listMySubscriptions(
+  params?: PaginationParams,
+): Promise<PaginatedResponse<UserSubscriptionRecord>> {
+  const response = await api.get<PaginatedResponse<UserSubscriptionRecord>>(
+    '/billing/my-subscriptions/',
+    { params },
+  );
+  return response.data;
+}
+
+export async function checkoutB2CSubscription(planId: number): Promise<UserSubscriptionRecord> {
+  const response = await api.post<UserSubscriptionRecord>('/billing/my-subscriptions/', {
+    plan_id: planId,
+  });
+  return response.data;
+}
+
+export async function confirmB2CSubscriptionTransfer(
+  invoiceNumber: string,
+  paymentReference: string,
+  customerNote = '',
+): Promise<UserSubscriptionRecord> {
+  const response = await api.post<UserSubscriptionRecord>(
+    `/billing/my-subscriptions/${encodeURIComponent(invoiceNumber)}/confirm-transfer/`,
+    { payment_reference: paymentReference, customer_note: customerNote },
+  );
+  return response.data;
+}
+
+export async function cancelB2CSubscription(invoiceNumber: string): Promise<UserSubscriptionRecord> {
+  const response = await api.post<UserSubscriptionRecord>(
+    `/billing/my-subscriptions/${encodeURIComponent(invoiceNumber)}/cancel/`,
+    {},
+  );
   return response.data;
 }

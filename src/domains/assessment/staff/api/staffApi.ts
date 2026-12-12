@@ -100,13 +100,41 @@ export interface AIGenerationPayload {
   async_mode?: boolean;
 }
 
+export interface QuestionAssetItem {
+  id: number;
+  organization: number | null;
+  visibility: string;
+  stimulus: number | null;
+  question_version: number | null;
+  asset_type: 'IMAGE' | 'AUDIO' | 'DOCUMENT';
+  asset_type_label: string;
+  title: string;
+  file_url: string;
+  mime_type: string;
+  file_size_bytes: number;
+  duration_seconds: number | null;
+  max_plays: number;
+  display_order: number;
+  rights_owner: string;
+  license_type: string;
+  created_at: string;
+}
+
 export interface QuestionVersionOption {
   id: number;
   option_text: string;
+  match_target?: string;
   media_url?: string;
   order: number;
   is_correct: boolean;
   option_score?: string | null;
+  dimension_weights?: {
+    dimension_id: number;
+    dimension_code: string;
+    dimension_name: string;
+    framework_code: string;
+    weight: string;
+  }[];
 }
 
 export interface QuestionReview {
@@ -179,6 +207,7 @@ export interface QuestionVersionDetail extends Omit<QuestionVersionSummary, 'opt
   tags?: number[];
   updated_at?: string;
   options: QuestionVersionOption[];
+  assets?: QuestionAssetItem[];
   reviews: QuestionReview[];
   status_history?: QuestionStatusHistoryItem[];
   open_issue_count?: number;
@@ -428,6 +457,7 @@ export async function createManualQuestion(payload: {
   source_id?: number | null;
   options?: {
     option_text: string;
+    match_target?: string;
     media_url?: string;
     is_correct: boolean;
     option_score?: string | number | null;
@@ -618,8 +648,12 @@ export async function retireQuestionVersion(
 
 export async function createExam(payload: {
   title: string;
+  description?: string;
+  instructions?: string;
   duration: number;
   is_active?: boolean;
+  navigation_mode?: 'FREE' | 'LINEAR_LOCKED_SECTION';
+  scaling_config?: Record<string, unknown>;
   category?: number | null;
   market_category?: number | null;
   education_level?: number | null;
@@ -733,4 +767,47 @@ export async function downloadExamScoresCsv(
     .replace(/^-|-$/g, '')
     .slice(0, 50);
   triggerBlobDownload(res.data, `rekap_nilai_${slug || `exam-${examId}`}.csv`);
+}
+
+export async function uploadQuestionAsset(payload: {
+  file: File;
+  asset_type?: 'IMAGE' | 'AUDIO' | 'DOCUMENT';
+  question_version_id?: number;
+  stimulus_id?: number;
+  title?: string;
+  max_plays?: number;
+  duration_seconds?: number | null;
+  rights_owner?: string;
+  license_type?: string;
+  orgId?: number;
+}): Promise<QuestionAssetItem> {
+  const formData = new FormData();
+  formData.append('file', payload.file);
+  if (payload.asset_type) formData.append('asset_type', payload.asset_type);
+  if (payload.question_version_id) {
+    formData.append('question_version_id', String(payload.question_version_id));
+  }
+  if (payload.stimulus_id) formData.append('stimulus_id', String(payload.stimulus_id));
+  if (payload.title) formData.append('title', payload.title);
+  if (payload.max_plays !== undefined) formData.append('max_plays', String(payload.max_plays));
+  if (payload.duration_seconds != null) {
+    formData.append('duration_seconds', String(payload.duration_seconds));
+  }
+  if (payload.rights_owner) formData.append('rights_owner', payload.rights_owner);
+  if (payload.license_type) formData.append('license_type', payload.license_type);
+
+  const endpoint = payload.orgId
+    ? `/organizations/${payload.orgId}/assets/`
+    : '/questions/assets/';
+  const res = await api.post<QuestionAssetItem>(endpoint, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return res.data;
+}
+
+export async function deleteQuestionAsset(assetId: number, orgId?: number): Promise<void> {
+  const endpoint = orgId
+    ? `/organizations/${orgId}/assets/${assetId}/`
+    : `/questions/assets/${assetId}/`;
+  await api.delete(endpoint);
 }

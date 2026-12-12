@@ -1,8 +1,8 @@
 # GIRAS Frontend (Assessment Suite Indonesia)
 
-> **Catatan terakhir diperbarui**: 2026-12-09 (`main`)
+> **Catatan terakhir diperbarui**: 2026-12-12 (`main` — Fase 1, Fase 2, Fase 3 & Fase 4 100% selesai)
 
-Frontend React 19 + TypeScript + Vite 8 untuk platform tryout & asesmen digital **GIRAS** (CPNS SKD/SKB, UTBK-SNBT, Sekolah Kedinasan, dan SD/SMP/SMA). Terintegrasi penuh dengan `giras-backend` (Django 6.1 + DRF + JWT RBAC).
+Frontend React 19 + TypeScript + Vite 8 untuk platform asesmen & CBT digital **GIRAS** (B2C & B2B: Pendidikan SD/SMP/SMA, TKA, Ujian Sekolah, UTBK-SNBT, CPNS/PPPK/Kedinasan, Portal Sekolah & Bimbel, Rekrutmen Corporate/HRD, Lembaga Kursus/Pelatihan, serta Specialized Assessment — audio listening, profil multi-dimensi non-diagnostik & tracker Non-CBT). Terintegrasi penuh dengan `giras-backend` (Django 6.1 + DRF + JWT RBAC multi-tenant).
 
 ## Tech Stack
 
@@ -14,28 +14,34 @@ Frontend React 19 + TypeScript + Vite 8 untuk platform tryout & asesmen digital 
 ## Fitur Utama yang Sudah Terimplementasi
 
 ### 1. Autentikasi Publik, RBAC & Kepatuhan UU PDP
-- Registrasi publik (`/register`), login username/email (`/login`), verifikasi email (`/verify-email`), lupa/reset password (`/forgot-password`, `/reset-password`), pengaturan profil & ubah password (`/profile`), anonimisasi akun sesuai **UU No. 27 Tahun 2022 (UU PDP)**, dan halaman Kebijakan Privasi (`/privacy`).
+- Registrasi publik (`/register`), login username/email (`/login`), verifikasi email (`/verify-email`), lupa/reset password (`/forgot-password`, `/reset-password`), pengaturan profil & ubah password (`/profile`), **unduh data pribadi JSON (Hak Portabilitas Data UU PDP)**, anonimisasi akun sesuai **UU No. 27 Tahun 2022 (UU PDP)**, dan halaman Kebijakan Privasi (`/privacy`).
 - Proteksi rute berbasis role (`Participant`, `Author`, `Reviewer`, `Admin`) di `src/core/auth/AuthGuard.tsx`.
 
-### 2. Ruang Ujian CBT Tahan Gangguan Jaringan & Anti-Curang
-- **Simulasi CAT (`/attempts/:attemptId`)**: timer real-time, navigator soal, tandai ragu-ragu, pengatur ukuran font, wacana stimulus bersama, gambar WebP, pilihan ganda/kompleks, TKP bobot 1–5, isian singkat, numerik, dan esai.
+### 2. Ruang Ujian CBT Tahan Gangguan Jaringan, Audio Listening & Anti-Curang
+- **Simulasi CAT (`/attempts/:attemptId`)**: timer real-time & **per-section timer / kunci seksi linear (`LINEAR_LOCKED_SECTION`)**, modal instruksi sebelum mulai, **navigasi keyboard (`←`/`→`, `A–E`/`1–5`, `R`)**, navigator soal, tandai ragu-ragu persisten, pengatur ukuran font, wacana stimulus bersama, **pemutar audio listening (`ListeningAudioPlayer`) dengan batas putar `max_plays` terverifikasi server**, gambar WebP & lampiran PDF, pilihan ganda/kompleks, TKP bobot 1–5, **menjodohkan (`MATCHING`)**, isian singkat, numerik, esai, penalti `PENALTY`, dan heartbeat pengawas.
 - **KaTeX Math Renderer**: komponen `src/components/ui/MathText.tsx` merender rumus inline (`$...$`, `\(...\)`) dan blok (`$$...$$`, `\[...\]`).
 - **Offline Auto-Save Retry Queue**: jawaban dicadangkan otomatis di `localStorage` (`offlineResponseQueue.ts`), auto-sync saat koneksi kembali, tombol sinkron manual, dan proteksi submit/tutup tab.
 - **Integritas & Proctoring Ringan**: hook `useExamProctoring.ts` memantau perpindahan tab, keluar fullscreen, blokir copy-paste/klik kanan, deteksi sesi ganda, indikator pelanggaran real-time, dan auto-submit bila mencapai batas.
-- **Rapor Hasil & Cetak PDF (`/attempts/:attemptId/result`)**: skor total, rapor per subtest + passing grade, pembahasan KaTeX, peringkat nasional, dan tombol **Cetak Rapor / PDF** (`@media print`).
+- **Rapor Hasil, `ScaledScore`, Profil Non-Diagnostik & Cetak PDF (`/attempts/:attemptId/result`)**: skor total & **`scaled_score`**, rapor per subtest + passing grade, **kartu profil multi-dimensi non-diagnostik (`DimensionProfileCard` + disclaimer Bagian 14)**, pembahasan KaTeX, peringkat nasional, dan tombol **Cetak Rapor / PDF** (`@media print`).
 
-### 3. Katalog Paket, Voucher/Kode Sekolah & Pembayaran Fleksibel
+### 3. Katalog Paket, Langganan Berkala B2C, Voucher & Pembayaran Fleksibel
 - **Katalog Paket Live (`/packages`)**: filter kategori & harga, klaim paket gratis instan, **Klaim Kode Akses Sekolah/Bimbel**, dan checkout dengan preview voucher diskon + instruksi transfer bank/QRIS manual & konfirmasi WhatsApp (atau redirect Midtrans Snap saat diaktifkan).
-- **Pesanan Saya (`/orders`)**: pantau invoice, kirim referensi transfer manual, batalkan pesanan, atau langsung buka daftar ujian.
+- **Pesanan & Langganan B2C (`/orders`)**: pantau invoice, kirim referensi transfer manual, batalkan pesanan, serta **kelola Langganan Berkala B2C (`B2CSubscriptionSection`)** untuk akses paket `PUBLIC` periodik.
 
 ### 4. Workspace Internal Staff & Admin
 - **AI Question Generator (`/staff/ai-generation`)** — generate draf soal via Gemini API.
-- **Bank Soal, Review, Bulk Import & Upload WebP (`/staff/questions`)** — authoring manual + upload gambar otomatis WebP, **Import Massal CSV/Excel (`.xlsx`)** + download template & dry run, review rubrik, publish/retire.
-- **Manajemen Exam, CTT, Export CSV & Proctoring Audit (`/staff/exams`)** — buat exam (+ kebijakan anti-curang), freeze snapshot revision, analisis psikometri CTT, **Export Rekap Nilai CSV**, dan tabel **Audit Integritas/Proctoring**.
+- **Bank Soal, Multi-Asset, Review, Bulk Import & Upload WebP (`/staff/questions`)** — authoring manual (termasuk editor 2 kolom `MATCHING`, **`QuestionAssetsPanel` multi-media audio/PDF/gambar** & master data dinamis) + upload gambar otomatis WebP, **Import Massal CSV/Excel (`.xlsx`)** + download template & dry run, review rubrik, antrean laporan soal bermasalah, publish/retire.
+- **Manajemen Exam, Distribusi Skor, CTT, Export CSV & Proctoring Audit (`/staff/exams`)** — buat exam (+ kebijakan anti-curang, instruksi, `navigation_mode` & `scaling_config`), freeze snapshot revision, **kartu distribusi nilai & kuartil (`ScoreDistributionCard`)**, analisis psikometri CTT, **Export Rekap Nilai CSV**, dan tabel **Audit Integritas/Proctoring**.
 - **Verifikasi Pembayaran Admin (`/staff/orders`)** — approve/batalkan transfer manual (otomatis membuka akses ujian peserta).
-- **Operasional Bisnis, Paket, Batch Voucher & Analytics (`/staff/billing`)** — Executive Analytics, CRUD paket tryout, dan generator batch 1–500 kode akses sekolah + export CSV.
+- **Operasional Bisnis, Paket, Batch Voucher, Audit Log & Organisasi B2B (`/staff/billing`, `/staff/audit-logs`, `/staff/organizations`)** — Executive Analytics, CRUD paket tryout, generator batch 1–500 kode akses + export CSV, audit log diff viewer, dan manajemen tenant/langganan B2B.
 
-### 5. SEO Publik & PWA Installable (Android / Mobile Indonesia)
+### 5. Portal Multi-Tenant B2B (Sekolah, Bimbel, Corporate, Training) & Readiness Non-CBT
+- **Organisasi & Sekolah/Bimbel (`/org/:orgId/...`)**: context switcher multi-organisasi, manajemen cabang/anggota/import CSV/kelas & **Tab Integrasi & Webhook (`OrgIntegrationsTab` — API Keys SHA-256 & Signed Webhooks `HMAC-SHA256` + test ping + log pengiriman)** (`/manage`), kuota langganan (`/subscription`), bank soal institusi + akses read-only bank global (`/questions`), ujian `ORG_ONLY` & sesi reguler/susulan/remedial (`/exams`, `/my-sessions`), **Live Proctor Console** (`/sessions/:sessionId/monitor` + tambah waktu & paksa selesai), antrean koreksi uraian (`/grading`), serta laporan akademik & ranking internal (`/reports`).
+- **Rekrutmen Corporate & HRD (`/org/:orgId/recruitment`, `/invite/:token`)**: manajemen lowongan (`JobRequisition`), tahapan seleksi CBT & Non-CBT, daftar kandidat + bulk CSV import, undangan privat berbatas waktu dengan anti-takeover guard & auto-provision JWT, *Competency Framework*, serta laporan HR & *Competency Fit Score* + export CSV (patuh disclaimer Bagian 11/14).
+- **Lembaga Kursus & Training (`/org/:orgId/training`, `/org/:orgId/my-trainings`, `/verify-certificate/:code`)**: program & modul pelatihan CBT/Non-CBT, enrollment individu & batch kelas, analitik *Learning Gain* (`Pre-Test` vs `Post-Test` + Hake's normalized gain + CSV export), penerbitan/pencabutan & cetak **Sertifikat Internal Non-Resmi** (patuh Bagian 14), dan verifikasi publik tanpa PII sensitif.
+- **Readiness & Tracker Non-CBT (`/readiness`)**: pencatatan progres mandiri Non-CBT (latihan kesamaptaan/kebugaran, checklist berkas/wawancara, dan pemetaan portofolio SNBP) lengkap dengan ringkasan delta/target dan disclaimer Bagian 14 (`is_cbt_replacement=False`).
+
+### 6. SEO Publik & PWA Installable (Android / Mobile Indonesia)
 - Metadata bahasa Indonesia (`lang="id"`), OpenGraph & Twitter Card di `index.html`, hook `usePageMeta` per rute publik, `public/robots.txt`, dan `public/sitemap.xml`.
 - **PWA (`public/manifest.webmanifest`, ikon 192/512 PNG, `public/sw.js`)**: dapat di-install langsung ke layar utama HP Android dari Chrome, dengan caching aset statis Vite (tanpa pernah men-cache `/api/`).
 
@@ -48,8 +54,12 @@ src/
 ├── components/ui/  Komponen UI generik (ErrorBoundary, ServerTablePagination, LoadingState, ErrorState, PageHeader, MathText)
 ├── core/           Axios JWT interceptor (+ timeout 20s & X-Request-ID), pagination types, useDebouncedValue, authStore, AuthGuard, authApi
 ├── domains/
-│   ├── assessment/ Exam list/detail, CBT attempt + offline queue + proctoring, staff workspace
-│   └── billing/    Katalog API, OrdersPage, AdminOrdersPage, AdminBillingOpsPage
+│   ├── assessment/   Katalog taxonomy dinamis, Exam list/detail, CBT attempt (MATCHING, audio listening, linear section, shortcuts) + profil non-diagnostik + staff workspace + distribusi nilai
+│   ├── billing/      Katalog API, OrdersPage (+ B2CSubscriptionSection), AdminOrdersPage, AdminBillingOpsPage
+│   ├── organization/ Multi-tenant switcher, cabang/anggota/kelas, integrasi API Keys & Signed Webhooks, bank soal & ujian institusi, Live Proctor, grading uraian, laporan & langganan B2B
+│   ├── corporate/    Portal Rekrutmen HRD (lowongan, tahapan, kandidat, undangan, competency fit & laporan HR) + PublicInvitationPage (/invite/:token)
+│   ├── training/     Portal Training & Kursus (program, modul, enrollment, Learning Gain, sertifikat internal non-resmi) + PublicCertificateVerifyPage
+│   └── readiness/    Portal Non-CBT Readiness Tracker (/readiness — kesamaptaan, checklist berkas/wawancara & pemetaan SNBP)
 ├── layouts/        AppLayout, AppSidebar, AppHeader
 └── theme/          Tema MUI
 ```
@@ -68,7 +78,7 @@ VITE_API_BASE_URL=http://127.0.0.1:8000/api
 npm install
 npm run dev      # Jalankan dev server Vite (http://localhost:5173)
 npm run lint     # ESLint (React 19 + TypeScript)
-npm test         # Unit test Vitest (16 tests: AuthGuard, apiError, AI presets, offline queue, attempt store, billing)
+npm test         # Unit test Vitest (21 file, 59 tests: AuthGuard, apiError, taxonomy, AI presets, offline queue, attemptStore + MATCHING, audio listening, score distribution, billing, organization + integrations, corporate, training, readiness)
 npm run build    # Type-check (tsc -b) + Vite production build
 npm run preview  # Preview hasil build lokal
 ```

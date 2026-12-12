@@ -30,7 +30,10 @@ import { getApiErrorMessage } from '@/core/api/apiError';
 import { ADMIN_ROLES } from '@/core/auth/auth.types';
 import { useAuthStore, userHasAnyRole } from '@/core/auth/authStore';
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue';
-import { getExamProctoringSummary } from '@/domains/assessment/attempt/api/attemptApi';
+import {
+  getExamProctoringSummary,
+  getExamScoreDistribution,
+} from '@/domains/assessment/attempt/api/attemptApi';
 import { useCatalogTaxonomy } from '@/domains/assessment/catalog/hooks/useCatalogTaxonomy';
 import { useExams } from '@/domains/assessment/exam/hooks/useExams';
 
@@ -46,6 +49,7 @@ import {
   type CTTAnalysisRun,
 } from '../api/staffApi';
 import ExamSessionPanel from '../components/ExamSessionPanel';
+import ScoreDistributionCard from '../components/ScoreDistributionCard';
 
 const ASSESSMENT_STATUS_OPTIONS = [
   { value: 'SIMULATION_PREP', label: 'Simulasi Persiapan / Latihan' },
@@ -217,6 +221,12 @@ export default function ExamManagementPage() {
         severity: 'error',
         text: getApiErrorMessage(err, 'Gagal menjalankan analisis CTT.') ?? 'Gagal.',
       }),
+  });
+
+  const scoreDistributionQuery = useQuery({
+    queryKey: ['staff-exam-score-distribution', selectedExamId],
+    queryFn: () => getExamScoreDistribution(selectedExamId!),
+    enabled: Boolean(selectedExamId),
   });
 
   const handleCreateExam = (event: FormEvent<HTMLFormElement>) => {
@@ -746,6 +756,10 @@ export default function ExamManagementPage() {
               isAdmin={isAdmin}
               onFeedback={setFeedback}
             />
+          )}
+
+          {selectedExamId && scoreDistributionQuery.data && (
+            <ScoreDistributionCard distribution={scoreDistributionQuery.data} />
           )}
 
           {selectedExamId && (

@@ -39,6 +39,7 @@ import {
   confirmManualTransfer,
   listOrders,
 } from '../api/billingApi';
+import B2CSubscriptionSection from '../components/B2CSubscriptionSection';
 import {
   formatRupiah,
   type OrderRecord,
@@ -177,6 +178,8 @@ export default function OrdersPage() {
           {feedback.text}
         </Alert>
       )}
+
+      <B2CSubscriptionSection />
 
       {ordersQuery.isLoading ? (
         <LoadingState message="Memuat riwayat pesanan..." />

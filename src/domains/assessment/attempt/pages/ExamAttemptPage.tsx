@@ -7,12 +7,17 @@ import {
   Button,
   ButtonBase,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   FormControl,
   IconButton,
   MenuItem,
   Paper,
   Select,
   Snackbar,
+  Stack,
   Typography,
   type SelectChangeEvent,
 } from '@mui/material';
@@ -41,7 +46,13 @@ import { getApiErrorMessage } from '@/core/api/apiError';
 import { useAuthStore } from '@/core/auth/authStore';
 
 import { useExam } from '../../exam/hooks/useExam';
-import { saveAttemptResponse, sendAttemptHeartbeat, submitAttempt } from '../api/attemptApi';
+import {
+  advanceAttemptSection,
+  recordAttemptAssetPlay,
+  saveAttemptResponse,
+  sendAttemptHeartbeat,
+  submitAttempt,
+} from '../api/attemptApi';
 import AttemptQuestionCard from '../components/AttemptQuestionCard';
 import ExamQuestionNavigator from '../components/ExamQuestionNavigator';
 import ExamTimer from '../components/ExamTimer';
@@ -79,6 +90,9 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
 
   const [fontScale, setFontScale] = useState<FontScale>('md');
   const [audioGuideOpen, setAudioGuideOpen] = useState(false);
+  const [instructionsOpen, setInstructionsOpen] = useState(false);
+  const [confirmAdvanceOpen, setConfirmAdvanceOpen] = useState(false);
+  const instructionsShownRef = useRef<number | null>(null);
   const [snackbarMessage, setSnackbarMessage] = useState<{
     severity: 'info' | 'error' | 'success' | 'warning';
     text: string;
@@ -126,6 +140,7 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
   const setAnswer = useAttemptStore((state) => state.setAnswer);
   const setMultiAnswer = useAttemptStore((state) => state.setMultiAnswer);
   const setTextAnswer = useAttemptStore((state) => state.setTextAnswer);
+  const setMatchingAnswer = useAttemptStore((state) => state.setMatchingAnswer);
   const toggleMarkForReview = useAttemptStore((state) => state.toggleMarkForReview);
   const resetAttempt = useAttemptStore((state) => state.resetAttempt);
   const hydrateAnswers = useAttemptStore((state) => state.hydrateAnswers);
@@ -393,10 +408,13 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
     [markedForReview, persistSingleResponse, toggleMarkForReview],
   );
 
-  const handleSingleChoiceChange = (questionId: number, optionId: number) => {
-    setAnswer(questionId, optionId);
-    void persistSingleResponse({ item_id: questionId, selected_option_id: optionId });
-  };
+  const handleSingleChoiceChange = useCallback(
+    (questionId: number, optionId: number) => {
+      setAnswer(questionId, optionId);
+      void persistSingleResponse({ item_id: questionId, selected_option_id: optionId });
+    },
+    [persistSingleResponse, setAnswer],
+  );
 
   const handleMultiChoiceToggle = (questionId: number, optionId: number) => {
     const current = answers[questionId]?.selectedOptionIds ?? [];
@@ -405,6 +423,17 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
       : [...current, optionId];
     setMultiAnswer(questionId, next);
     void persistSingleResponse({ item_id: questionId, selected_option_ids: next });
+  };
+
+  const handleMatchingChange = (questionId: number, optionId: number, target: string) => {
+    const current = { ...(answers[questionId]?.matchingAnswers ?? {}) };
+    if (target.trim()) {
+      current[String(optionId)] = target;
+    } else {
+      delete current[String(optionId)];
+    }
+    setMatchingAnswer(questionId, current);
+    void persistSingleResponse({ item_id: questionId, matching_answers: current });
   };
 
   const handleTextChange = useCallback(
@@ -424,12 +453,129 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
     [persistSingleResponse, setTextAnswer],
   );
 
-  const totalQuestions = questions?.length ?? 0;
+  const isLinearLocked =
+    attempt?.navigation_mode === 'LINEAR_LOCKED_SECTION' &&
+    Boolean(attempt?.section_progress && attempt.section_progress.length > 0);
+  const activeSectionProgress = useMemo(
+    () => attempt?.section_progress?.find((s) => s.status === 'ACTIVE') ?? null,
+    [attempt?.section_progress],
+  );
+  const examInstructions = (attempt?.instructions || exam?.instructions || '').trim();
+
+  useEffect(() => {
+    if (attempt?.id && examInstructions && instructionsShownRef.current !== attempt.id) {
+      instructionsShownRef.current = attempt.id;
+      setInstructionsOpen(true);
+    }
+  }, [attempt?.id, examInstructions]);
+
+  const advanceSectionMutation = useMutation({
+    mutationFn: (sectionId: number) => advanceAttemptSection(attemptIdNumber, sectionId),
+    onSuccess: (res) => {
+      setConfirmAdvanceOpen(false);
+      setCurrentPage(0);
+      queryClient.invalidateQueries({ queryKey: ['attempt', attemptIdNumber] });
+      setSnackbarMessage({
+        severity: 'info',
+        text: res.all_sections_completed
+          ? 'Seluruh section telah selesai. Silakan kumpulkan ujian.'
+          : 'Section dikunci. Melanjutkan ke section berikutnya.',
+      });
+    },
+    onError: (err) => {
+      setConfirmAdvanceOpen(false);
+      setSnackbarMessage({
+        severity: 'error',
+        text: getApiErrorMessage(err, 'Gagal berpindah section.') ?? 'Gagal berpindah section.',
+      });
+    },
+  });
+
+  const handleRecordAssetPlay = useCallback(
+    async (assetId: number) => {
+      const updated = await recordAttemptAssetPlay(attemptIdNumber, assetId);
+      queryClient.invalidateQueries({ queryKey: ['attempt-questions', attemptIdNumber] });
+      return updated;
+    },
+    [attemptIdNumber, queryClient],
+  );
+
+  const visibleQuestions = useMemo(() => {
+    if (!questions) return [];
+    if (isLinearLocked && activeSectionProgress) {
+      return questions.filter((q) => q.section?.id === activeSectionProgress.section_id);
+    }
+    return questions;
+  }, [activeSectionProgress, isLinearLocked, questions]);
+
+  const totalQuestions = visibleQuestions.length;
   const totalPages = Math.max(1, Math.ceil(totalQuestions / questionsPerPage));
   const currentQuestions = useMemo(() => {
     const startIndex = currentPage * questionsPerPage;
-    return questions?.slice(startIndex, startIndex + questionsPerPage) ?? [];
-  }, [currentPage, questions, questionsPerPage]);
+    return visibleQuestions.slice(startIndex, startIndex + questionsPerPage);
+  }, [currentPage, visibleQuestions, questionsPerPage]);
+
+  // Keyboard shortcuts for accessible CBT navigation (ArrowLeft/ArrowRight, A-E / 1-5, R)
+  useEffect(() => {
+    if (!attempt || attempt.status !== 'IN_PROGRESS' || instructionsOpen || confirmAdvanceOpen) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+      if (event.key === 'ArrowRight' && currentPage < totalPages - 1) {
+        event.preventDefault();
+        setCurrentPage(currentPage + 1);
+        return;
+      }
+      if (event.key === 'ArrowLeft' && currentPage > 0) {
+        event.preventDefault();
+        setCurrentPage(currentPage - 1);
+        return;
+      }
+
+      const firstVisible = currentQuestions[0];
+      if (!firstVisible) return;
+
+      const lower = event.key.toLowerCase();
+      if (lower === 'r') {
+        event.preventDefault();
+        handleToggleMarkForReview(firstVisible.id);
+        return;
+      }
+
+      if (firstVisible.question_type === 'SINGLE_CHOICE' || firstVisible.question_type === 'TRUE_FALSE') {
+        const keyMap: Record<string, number> = { a: 0, b: 1, c: 2, d: 3, e: 4, '1': 0, '2': 1, '3': 2, '4': 3, '5': 4 };
+        const idx = keyMap[lower];
+        if (idx !== undefined && firstVisible.options[idx]) {
+          event.preventDefault();
+          handleSingleChoiceChange(firstVisible.id, firstVisible.options[idx].id);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    attempt,
+    confirmAdvanceOpen,
+    currentPage,
+    currentQuestions,
+    handleSingleChoiceChange,
+    handleToggleMarkForReview,
+    instructionsOpen,
+    setCurrentPage,
+    totalPages,
+  ]);
 
   const answeredCount =
     questions?.filter((question) => hasAnswerValue(answers[question.id])).length ?? 0;
@@ -807,6 +953,22 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
                     label={`${questionsPerPage} soal per halaman`}
                     sx={{ display: { xs: 'none', sm: 'inline-flex' }, bgcolor: '#eff4ff' }}
                   />
+                  {examInstructions && (
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      startIcon={<InfoOutlinedIcon />}
+                      onClick={() => setInstructionsOpen(true)}
+                    >
+                      Petunjuk Ujian
+                    </Button>
+                  )}
+                  <Chip
+                    size="small"
+                    variant="outlined"
+                    label="Pintasan: ←/→ • A–E • R"
+                    sx={{ display: { xs: 'none', md: 'inline-flex' } }}
+                  />
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Chip
@@ -824,6 +986,70 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
                 </Box>
               </Paper>
 
+              {isLinearLocked && attempt.section_progress && (
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: 2,
+                    borderRadius: 3,
+                    bgcolor: '#fff7ed',
+                    borderColor: '#fed7aa',
+                  }}
+                >
+                  <Stack
+                    direction={{ xs: 'column', sm: 'row' }}
+                    spacing={1.5}
+                    sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' } }}
+                  >
+                    <Box>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#9a3412' }}>
+                        Mode Section Berurutan (Terkunci)
+                      </Typography>
+                      <Stack direction="row" spacing={0.75} sx={{ mt: 0.75, flexWrap: 'wrap', gap: 0.75 }}>
+                        {attempt.section_progress.map((sec) => (
+                          <Chip
+                            key={sec.section_id}
+                            size="small"
+                            color={
+                              sec.status === 'ACTIVE'
+                                ? 'primary'
+                                : sec.status === 'COMPLETED'
+                                  ? 'success'
+                                  : sec.status === 'EXPIRED'
+                                    ? 'warning'
+                                    : 'default'
+                            }
+                            label={`${sec.section_order}. ${sec.name} (${
+                              sec.status === 'ACTIVE'
+                                ? sec.remaining_seconds != null
+                                  ? `Aktif • ${Math.ceil(sec.remaining_seconds / 60)} mnt`
+                                  : 'Aktif'
+                                : sec.status === 'COMPLETED'
+                                  ? 'Selesai'
+                                  : sec.status === 'EXPIRED'
+                                    ? 'Habis'
+                                    : 'Terkunci'
+                            })`}
+                          />
+                        ))}
+                      </Stack>
+                    </Box>
+                    {activeSectionProgress && (
+                      <Button
+                        size="small"
+                        variant="contained"
+                        color="warning"
+                        disabled={advanceSectionMutation.isPending}
+                        onClick={() => setConfirmAdvanceOpen(true)}
+                        sx={{ flexShrink: 0 }}
+                      >
+                        Kunci &amp; Lanjut Section
+                      </Button>
+                    )}
+                  </Stack>
+                </Paper>
+              )}
+
               {currentQuestions.map((question) => (
                 <AttemptQuestionCard
                   key={question.id}
@@ -839,6 +1065,8 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
                   onSingleSelect={handleSingleChoiceChange}
                   onMultiToggle={handleMultiChoiceToggle}
                   onTextChange={handleTextChange}
+                  onMatchingChange={handleMatchingChange}
+                  onRecordAssetPlay={handleRecordAssetPlay}
                 />
               ))}
 
@@ -943,7 +1171,7 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
               }}
             >
               <ExamQuestionNavigator
-                questions={questions.map((question) => ({ id: question.id, order: question.order }))}
+                questions={visibleQuestions.map((question) => ({ id: question.id, order: question.order }))}
                 onSubmit={handleSubmitExam}
                 submitting={submitMutation.isPending}
               />
@@ -1023,6 +1251,55 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
           </Box>
         </Box>
       </Box>
+
+      <Dialog
+        open={instructionsOpen}
+        onClose={() => setInstructionsOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 800 }}>Petunjuk Pengerjaan Ujian</DialogTitle>
+        <DialogContent dividers>
+          <Typography variant="body2" sx={{ whiteSpace: 'pre-line', lineHeight: 1.7 }}>
+            {examInstructions}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button variant="contained" onClick={() => setInstructionsOpen(false)}>
+            Saya Mengerti, Lanjut Mengerjakan
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={confirmAdvanceOpen}
+        onClose={() => setConfirmAdvanceOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 800 }}>Kunci Section Aktif?</DialogTitle>
+        <DialogContent dividers>
+          <Typography variant="body2">
+            Setelah Anda melanjutkan ke section berikutnya, jawaban pada section{' '}
+            <strong>{activeSectionProgress?.name}</strong> akan dikunci dan tidak dapat diubah lagi.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmAdvanceOpen(false)}>Batal</Button>
+          <Button
+            variant="contained"
+            color="warning"
+            disabled={advanceSectionMutation.isPending || !activeSectionProgress}
+            onClick={() => {
+              if (activeSectionProgress) {
+                advanceSectionMutation.mutate(activeSectionProgress.section_id);
+              }
+            }}
+          >
+            {advanceSectionMutation.isPending ? 'Memproses...' : 'Ya, Kunci & Lanjut'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Snackbar
         open={audioGuideOpen || snackbarMessage !== null}

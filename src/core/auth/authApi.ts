@@ -93,3 +93,8 @@ export async function logoutSession(refreshToken: string | null): Promise<void> 
     // Best-effort server revocation; always clear local session regardless
   }
 }
+
+export async function exportMyPersonalData(): Promise<Record<string, unknown>> {
+  const response = await api.get<Record<string, unknown>>('/auth/me/export-data/');
+  return response.data;
+}

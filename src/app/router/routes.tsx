@@ -59,6 +59,20 @@ const OrgReportsPage = lazy(() => import('@/domains/organization/pages/OrgReport
 const AdminOrganizationsPage = lazy(
   () => import('@/domains/organization/pages/AdminOrganizationsPage'),
 );
+const OrgRecruitmentPage = lazy(
+  () => import('@/domains/corporate/pages/OrgRecruitmentPage'),
+);
+const ReadinessPortalPage = lazy(
+  () => import('@/domains/readiness/pages/ReadinessPortalPage'),
+);
+const PublicInvitationPage = lazy(
+  () => import('@/domains/corporate/pages/PublicInvitationPage'),
+);
+const OrgTrainingPage = lazy(() => import('@/domains/training/pages/OrgTrainingPage'));
+const OrgMyTrainingsPage = lazy(() => import('@/domains/training/pages/OrgMyTrainingsPage'));
+const PublicCertificateVerifyPage = lazy(
+  () => import('@/domains/training/pages/PublicCertificateVerifyPage'),
+);
 
 function RouteFallback() {
   return (
@@ -118,6 +132,14 @@ const router = createBrowserRouter([
     element: withSuspense(<PrivacyPolicyPage />),
   },
   {
+    path: '/invite/:token',
+    element: withSuspense(<PublicInvitationPage />),
+  },
+  {
+    path: '/verify-certificate/:code',
+    element: withSuspense(<PublicCertificateVerifyPage />),
+  },
+  {
     element: <ProtectedRoute />,
     children: [
       {
@@ -148,6 +170,14 @@ const router = createBrowserRouter([
             element: withSuspense(
               <RoleRoute allowedRoles={PARTICIPANT_ROLES}>
                 <AttemptHistoryPage />
+              </RoleRoute>,
+            ),
+          },
+          {
+            path: 'readiness',
+            element: withSuspense(
+              <RoleRoute allowedRoles={PARTICIPANT_ROLES}>
+                <ReadinessPortalPage />
               </RoleRoute>,
             ),
           },
@@ -230,6 +260,18 @@ const router = createBrowserRouter([
           {
             path: 'org/:orgId/reports',
             element: withSuspense(<OrgReportsPage />),
+          },
+          {
+            path: 'org/:orgId/recruitment',
+            element: withSuspense(<OrgRecruitmentPage />),
+          },
+          {
+            path: 'org/:orgId/training',
+            element: withSuspense(<OrgTrainingPage />),
+          },
+          {
+            path: 'org/:orgId/my-trainings',
+            element: withSuspense(<OrgMyTrainingsPage />),
           },
           {
             path: 'staff/audit-logs',

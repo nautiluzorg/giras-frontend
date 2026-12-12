@@ -163,3 +163,46 @@ export interface AdminAnalyticsData {
     }[];
   };
 }
+
+export interface B2CSubscriptionPlan {
+  id: number;
+  code: string;
+  slug: string;
+  name: string;
+  description: string;
+  billing_cycle: 'MONTHLY' | 'QUARTERLY' | 'SEMESTER' | 'ANNUAL';
+  billing_cycle_label: string;
+  duration_days: number;
+  price_idr: number;
+  original_price_idr: number | null;
+  highlights: string[];
+  includes_all_public_packages: boolean;
+  included_package_ids: number[];
+  included_category_ids: number[];
+  is_active: boolean;
+  is_featured: boolean;
+  display_order: number;
+}
+
+export interface UserSubscriptionRecord {
+  id: number;
+  invoice_number: string;
+  user: number;
+  username: string;
+  plan: number;
+  plan_code: string;
+  plan_name: string;
+  billing_cycle: string;
+  status: 'PENDING_PAYMENT' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
+  status_label: string;
+  is_currently_active: boolean;
+  total_idr: number;
+  payment_provider: string;
+  payment_reference: string;
+  customer_note: string;
+  admin_note: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  paid_at: string | null;
+  created_at: string;
+}

@@ -1,6 +1,13 @@
 export type OrgType = 'SCHOOL' | 'BIMBEL' | 'COURSE' | 'CORPORATE' | 'OTHER';
 
-export type OrgRole = 'ORG_ADMIN' | 'PRINCIPAL' | 'TEACHER' | 'PROCTOR' | 'STUDENT';
+export type OrgRole =
+  | 'ORG_ADMIN'
+  | 'PRINCIPAL'
+  | 'TEACHER'
+  | 'PROCTOR'
+  | 'HR_RECRUITER'
+  | 'TRAINER'
+  | 'STUDENT';
 
 export type ClassGroupType = 'CLASS' | 'BATCH' | 'COHORT' | 'DEPARTMENT';
 
@@ -21,6 +28,8 @@ export const ORG_ROLE_OPTIONS: { value: OrgRole; label: string }[] = [
   { value: 'PRINCIPAL', label: 'Kepala Sekolah / Pimpinan' },
   { value: 'TEACHER', label: 'Guru / Tutor' },
   { value: 'PROCTOR', label: 'Pengawas Ujian' },
+  { value: 'HR_RECRUITER', label: 'HR / Recruiter' },
+  { value: 'TRAINER', label: 'Instruktur / Trainer' },
   { value: 'STUDENT', label: 'Siswa / Peserta' },
 ];
 
@@ -47,9 +56,24 @@ export const SUBSCRIPTION_STATUS_OPTIONS: { value: SubscriptionStatus; label: st
 ];
 
 export const ORG_ADMIN_ROLES: OrgRole[] = ['ORG_ADMIN'];
-export const ORG_TEACHING_ROLES: OrgRole[] = ['ORG_ADMIN', 'TEACHER'];
-export const ORG_STAFF_ROLES: OrgRole[] = ['ORG_ADMIN', 'PRINCIPAL', 'TEACHER', 'PROCTOR'];
-export const ORG_REPORTING_ROLES: OrgRole[] = ['ORG_ADMIN', 'PRINCIPAL', 'TEACHER'];
+export const ORG_TEACHING_ROLES: OrgRole[] = ['ORG_ADMIN', 'TEACHER', 'TRAINER'];
+export const ORG_HR_ROLES: OrgRole[] = ['ORG_ADMIN', 'PRINCIPAL', 'HR_RECRUITER'];
+export const ORG_TRAINER_ROLES: OrgRole[] = ['ORG_ADMIN', 'PRINCIPAL', 'TEACHER', 'TRAINER'];
+export const ORG_STAFF_ROLES: OrgRole[] = [
+  'ORG_ADMIN',
+  'PRINCIPAL',
+  'TEACHER',
+  'PROCTOR',
+  'HR_RECRUITER',
+  'TRAINER',
+];
+export const ORG_REPORTING_ROLES: OrgRole[] = [
+  'ORG_ADMIN',
+  'PRINCIPAL',
+  'TEACHER',
+  'HR_RECRUITER',
+  'TRAINER',
+];
 
 export function hasOrgRole(
   role: OrgRole | null | undefined,
@@ -409,6 +433,7 @@ export interface OrgQuestionVersionItem {
 export interface OrgQuestionVersionOption {
   id: number;
   option_text: string;
+  match_target?: string;
   media_url?: string;
   is_correct: boolean;
   option_score: string | null;
@@ -435,6 +460,7 @@ export interface OrgQuestionCreatePayload {
   question_bank_id?: number | null;
   options?: {
     option_text: string;
+    match_target?: string;
     is_correct: boolean;
     option_score?: number | null;
     order?: number;

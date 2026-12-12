@@ -75,4 +75,59 @@ describe('useAttemptStore', () => {
     store.toggleMarkForReview(20);
     expect(useAttemptStore.getState().isQuestionMarkedForReview(20)).toBe(false);
   });
+
+  it('tracks MATCHING answers and hydrates server + offline pending matching_answers', () => {
+    const matchingQuestion: AttemptQuestionSnapshot = {
+      id: 30,
+      question_text: 'Jodohkan istilah berikut',
+      question_type: 'MATCHING',
+      order: 3,
+      weight: '10.000',
+      options: [
+        { id: 301, option_text: 'HTTP', order: 1 },
+        { id: 302, option_text: 'SQL', order: 2 },
+      ],
+      matching_targets: ['Protokol Web', 'Bahasa Query'],
+      saved_response: {
+        id: 3,
+        selected_option_id: null,
+        selected_option_ids: [],
+        answer_text: '',
+        matching_answers: { '301': 'Protokol Web' },
+        is_marked_for_review: false,
+        answered_at: '2026-12-12T00:00:00Z',
+      },
+    };
+
+    const store = useAttemptStore.getState();
+    store.hydrateAnswers([matchingQuestion], {
+      30: {
+        item_id: 30,
+        matching_answers: { '301': 'Protokol Web', '302': 'Bahasa Query' },
+      },
+    });
+
+    expect(useAttemptStore.getState().answers[30].matchingAnswers).toEqual({
+      '301': 'Protokol Web',
+      '302': 'Bahasa Query',
+    });
+    expect(hasAnswerValue(useAttemptStore.getState().answers[30])).toBe(true);
+    expect(useAttemptStore.getState().getAnsweredCount()).toBe(1);
+
+    // Clearing all matching targets marks question as unanswered
+    store.setMatchingAnswer(30, {});
+    expect(useAttemptStore.getState().answers[30].matchingAnswers).toEqual({});
+    expect(hasAnswerValue(useAttemptStore.getState().answers[30])).toBe(false);
+
+    // Whitespace-only matching value also counts as unanswered
+    store.setMatchingAnswer(30, { '301': '   ' });
+    expect(hasAnswerValue(useAttemptStore.getState().answers[30])).toBe(false);
+
+    // Selecting one pair restores answered state
+    store.setMatchingAnswer(30, { '302': 'Bahasa Query' });
+    expect(useAttemptStore.getState().answers[30].matchingAnswers).toEqual({
+      '302': 'Bahasa Query',
+    });
+    expect(hasAnswerValue(useAttemptStore.getState().answers[30])).toBe(true);
+  });
 });

@@ -55,6 +55,7 @@ import {
   type ReviewDecision,
   type WorkflowStatus,
 } from '../api/staffApi';
+import QuestionAssetsPanel from '../components/QuestionAssetsPanel';
 import QuestionBulkImportDialog from '../components/QuestionBulkImportDialog';
 import QuestionIssueQueuePanel from '../components/QuestionIssueQueuePanel';
 
@@ -62,6 +63,7 @@ const QUESTION_TYPE_OPTIONS: { value: QuestionType; label: string }[] = [
   { value: 'SINGLE_CHOICE', label: 'Pilihan Ganda (Single Choice)' },
   { value: 'MULTIPLE_CHOICE', label: 'Pilihan Ganda Kompleks (Multiple Choice)' },
   { value: 'TRUE_FALSE', label: 'Benar / Salah (True/False)' },
+  { value: 'MATCHING', label: 'Menjodohkan (Matching)' },
   { value: 'SHORT_ANSWER', label: 'Isian Singkat (Short Answer)' },
   { value: 'NUMERICAL', label: 'Numerik (Numerical)' },
   { value: 'ESSAY', label: 'Uraian / Esai (Essay)' },
@@ -118,6 +120,11 @@ export default function QuestionReviewPage() {
   const [newEstimatedSeconds, setNewEstimatedSeconds] = useState('');
   const [newExpectedAnswer, setNewExpectedAnswer] = useState('');
   const [newNumericalTolerance, setNewNumericalTolerance] = useState('');
+  const [matchingPairs, setMatchingPairs] = useState<{ option_text: string; match_target: string }[]>([
+    { option_text: '', match_target: '' },
+    { option_text: '', match_target: '' },
+    { option_text: '', match_target: '' },
+  ]);
   const [newExplanation, setNewExplanation] = useState('');
   const [optA, setOptA] = useState('');
   const [optB, setOptB] = useState('');
@@ -205,6 +212,11 @@ export default function QuestionReviewPage() {
       setNewEstimatedSeconds('');
       setNewExpectedAnswer('');
       setNewNumericalTolerance('');
+      setMatchingPairs([
+        { option_text: '', match_target: '' },
+        { option_text: '', match_target: '' },
+        { option_text: '', match_target: '' },
+      ]);
       setNewExplanation('');
       setOptA('');
       setOptB('');
@@ -309,19 +321,28 @@ export default function QuestionReviewPage() {
   const handleCreateSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const isTextOnly = TEXT_ONLY_TYPES.has(newQuestionType);
+    const isMatching = newQuestionType === 'MATCHING';
     const scoreInputs = [optAScore, optBScore, optCScore, optDScore];
     const rawOptions = isTextOnly
       ? []
-      : [optA, optB, optC, optD]
-          .map((text, idx) => {
-            const trimmedScore = scoreInputs[idx].trim();
-            return {
-              option_text: text.trim(),
-              is_correct: idx === correctIndex,
-              ...(trimmedScore !== '' ? { option_score: trimmedScore } : {}),
-            };
-          })
-          .filter((opt) => opt.option_text.length > 0);
+      : isMatching
+        ? matchingPairs
+            .map((pair) => ({
+              option_text: pair.option_text.trim(),
+              match_target: pair.match_target.trim(),
+              is_correct: true,
+            }))
+            .filter((pair) => pair.option_text.length > 0 && pair.match_target.length > 0)
+        : [optA, optB, optC, optD]
+            .map((text, idx) => {
+              const trimmedScore = scoreInputs[idx].trim();
+              return {
+                option_text: text.trim(),
+                is_correct: idx === correctIndex,
+                ...(trimmedScore !== '' ? { option_score: trimmedScore } : {}),
+              };
+            })
+            .filter((opt) => opt.option_text.length > 0);
     createMutation.mutate({
       code: newCode.trim() || undefined,
       question_text: newText.trim(),
@@ -678,6 +699,17 @@ export default function QuestionReviewPage() {
                 />
               )}
 
+              <QuestionAssetsPanel
+                questionVersionId={detail.id}
+                assets={detail.assets ?? []}
+                editable={
+                  canAuthor &&
+                  (detail.workflow_status === 'DRAFT' ||
+                    detail.workflow_status === 'REVISION_REQUIRED')
+                }
+                onUpdated={invalidateAll}
+              />
+
               {detail.expected_answer_text && (
                 <Alert severity="success" variant="outlined">
                   <strong>Kunci Jawaban Teks/Numerik:</strong> {detail.expected_answer_text}
@@ -704,6 +736,14 @@ export default function QuestionReviewPage() {
                     <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, fontSize: '0.875rem' }}>
                       <strong>{String.fromCharCode(64 + opt.order)}.</strong>
                       <MathText text={opt.option_text} component="span" />
+                      {detail.question_type === 'MATCHING' && opt.match_target && (
+                        <>
+                          <Typography component="span" sx={{ mx: 0.5, fontWeight: 700, color: 'primary.main' }}>
+                            →
+                          </Typography>
+                          <MathText text={opt.match_target} component="span" />
+                        </>
+                      )}
                     </Box>
                     <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                       {opt.option_score !== undefined && opt.option_score !== null && (
@@ -938,6 +978,63 @@ export default function QuestionReviewPage() {
                       sx={{ width: { sm: 160 } }}
                     />
                   )}
+                </Stack>
+              ) : newQuestionType === 'MATCHING' ? (
+                <Stack spacing={1.25}>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+                    Pasangan Menjodohkan (minimal 2 pasangan — kolom kanan akan diacak otomatis saat CBT)
+                  </Typography>
+                  {matchingPairs.map((pair, idx) => (
+                    <Stack key={idx} direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                      <TextField
+                        size="small"
+                        label={`Premis Kiri #${idx + 1}`}
+                        required={idx < 2}
+                        value={pair.option_text}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setMatchingPairs((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, option_text: val } : item)),
+                          );
+                        }}
+                        fullWidth
+                      />
+                      <TextField
+                        size="small"
+                        label={`Pasangan Kanan #${idx + 1}`}
+                        required={idx < 2}
+                        value={pair.match_target}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setMatchingPairs((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, match_target: val } : item)),
+                          );
+                        }}
+                        fullWidth
+                      />
+                      {matchingPairs.length > 2 && (
+                        <Button
+                          size="small"
+                          color="error"
+                          onClick={() =>
+                            setMatchingPairs((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                        >
+                          Hapus
+                        </Button>
+                      )}
+                    </Stack>
+                  ))}
+                  <Box>
+                    <Button
+                      size="small"
+                      onClick={() =>
+                        setMatchingPairs((prev) => [...prev, { option_text: '', match_target: '' }])
+                      }
+                    >
+                      + Tambah Pasangan
+                    </Button>
+                  </Box>
                 </Stack>
               ) : (
                 <>

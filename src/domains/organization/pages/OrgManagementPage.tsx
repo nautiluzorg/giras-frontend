@@ -43,6 +43,8 @@ import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 
+import OrgIntegrationsTab from '../components/OrgIntegrationsTab';
+
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
 import PageHeader from '@/components/ui/PageHeader';
@@ -175,6 +177,7 @@ function OrgManagementContent({ org }: { org: OrganizationRecord }) {
           <Tab label={`Cabang (${org.branch_count})`} />
           <Tab label={`Anggota (${org.member_count})`} />
           <Tab label={`Kelas & Batch (${org.class_count})`} />
+          {isOrgAdmin && <Tab label="Integrasi & Webhook" />}
         </Tabs>
       </Box>
 
@@ -182,6 +185,7 @@ function OrgManagementContent({ org }: { org: OrganizationRecord }) {
       {activeTab === 1 && <OrgBranchesTab orgId={org.id} canEdit={isOrgAdmin} />}
       {activeTab === 2 && <OrgMembersTab org={org} canEdit={isOrgAdmin} />}
       {activeTab === 3 && <OrgClassesTab orgId={org.id} canEdit={isTeachingStaff} />}
+      {activeTab === 4 && isOrgAdmin && <OrgIntegrationsTab orgId={org.id} canEdit={isOrgAdmin} />}
     </Box>
   );
 }

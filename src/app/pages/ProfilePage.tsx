@@ -24,6 +24,7 @@ import {
 } from '@mui/material';
 import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
 import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined';
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import LockResetOutlinedIcon from '@mui/icons-material/LockResetOutlined';
 import MarkEmailReadOutlinedIcon from '@mui/icons-material/MarkEmailReadOutlined';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
@@ -36,6 +37,7 @@ import { getApiErrorMessage } from '@/core/api/apiError';
 import {
   changePassword,
   deactivateAccount,
+  exportMyPersonalData,
   fetchCurrentUser,
   resendVerificationEmail,
   updateMyProfile,
@@ -101,6 +103,41 @@ function ProfilePageContent() {
   const [deactivatePassword, setDeactivatePassword] = useState('');
   const [deactivating, setDeactivating] = useState(false);
   const [deactivateError, setDeactivateError] = useState('');
+  const [exportingData, setExportingData] = useState(false);
+  const [exportFeedback, setExportFeedback] = useState<{
+    severity: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  const handleExportPersonalData = async () => {
+    setExportFeedback(null);
+    setExportingData(true);
+    try {
+      const data = await exportMyPersonalData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `giras_personal_data_${user?.username || 'akun'}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.URL.revokeObjectURL(url);
+      setExportFeedback({
+        severity: 'success',
+        text: 'Salinan data pribadi Anda (format JSON) berhasil diunduh sesuai hak portabilitas UU PDP.',
+      });
+    } catch (err) {
+      setExportFeedback({
+        severity: 'error',
+        text:
+          getApiErrorMessage(err, 'Gagal mengunduh salinan data pribadi.') ??
+          'Gagal mengekspor data.',
+      });
+    } finally {
+      setExportingData(false);
+    }
+  };
 
   const emailVerified = Boolean(user?.profile?.email_verified);
 
@@ -597,6 +634,54 @@ function ProfilePageContent() {
                     </Button>
                   </Stack>
                 </Box>
+              </CardContent>
+            </Card>
+
+            {/* Hak Portabilitas Data (UU PDP) */}
+            <Card
+              elevation={0}
+              sx={{
+                borderRadius: 3,
+                border: '1px solid #dbeafe',
+                bgcolor: '#f8faff',
+              }}
+            >
+              <CardContent sx={{ p: 3 }}>
+                <Stack direction="row" sx={{ alignItems: 'center', gap: 1, mb: 0.75 }}>
+                  <DownloadOutlinedIcon color="primary" />
+                  <Typography variant="h6" sx={{ fontWeight: 800, color: '#0b1c30' }}>
+                    Hak Portabilitas Data (UU PDP)
+                  </Typography>
+                </Stack>
+                <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.65 }}>
+                  Unduh salinan lengkap data pribadi Anda (profil, riwayat ujian, skor, langganan,
+                  dan catatan kesiapan) dalam format JSON terstruktur sesuai UU No. 27 Tahun 2022.
+                </Typography>
+
+                {exportFeedback && (
+                  <Alert severity={exportFeedback.severity} sx={{ mt: 2 }}>
+                    {exportFeedback.text}
+                  </Alert>
+                )}
+
+                <Divider sx={{ my: 2 }} />
+
+                <Button
+                  variant="outlined"
+                  color="primary"
+                  fullWidth
+                  disabled={exportingData}
+                  startIcon={
+                    exportingData ? (
+                      <CircularProgress size={16} color="inherit" />
+                    ) : (
+                      <DownloadOutlinedIcon />
+                    )
+                  }
+                  onClick={() => void handleExportPersonalData()}
+                >
+                  {exportingData ? 'Menyiapkan File JSON...' : 'Unduh Data Pribadi Saya (JSON)'}
+                </Button>
               </CardContent>
             </Card>
 

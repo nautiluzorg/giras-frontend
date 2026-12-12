@@ -4,9 +4,11 @@ import {
   Checkbox,
   Chip,
   FormControlLabel,
+  MenuItem,
   Paper,
   Radio,
   RadioGroup,
+  Stack,
   TextField,
   Typography,
 } from '@mui/material';
@@ -18,7 +20,9 @@ import CloudSyncOutlinedIcon from '@mui/icons-material/CloudSyncOutlined';
 import MathText from '@/components/ui/MathText';
 
 import { hasAnswerValue, type LocalAnswerValue } from '../stores/attemptStore';
-import type { AttemptQuestionSnapshot } from '../types/attempt.types';
+import type { AttemptAssetSnapshot, AttemptQuestionSnapshot } from '../types/attempt.types';
+
+import ListeningAudioPlayer from './ListeningAudioPlayer';
 
 const TEXT_QUESTION_TYPES = new Set(['ESSAY', 'SHORT_ANSWER', 'NUMERICAL']);
 
@@ -35,6 +39,8 @@ interface AttemptQuestionCardProps {
   onSingleSelect: (questionId: number, optionId: number) => void;
   onMultiToggle: (questionId: number, optionId: number) => void;
   onTextChange: (questionId: number, text: string) => void;
+  onMatchingChange?: (questionId: number, optionId: number, target: string) => void;
+  onRecordAssetPlay?: (assetId: number) => Promise<AttemptAssetSnapshot>;
 }
 
 export default function AttemptQuestionCard({
@@ -50,6 +56,8 @@ export default function AttemptQuestionCard({
   onSingleSelect,
   onMultiToggle,
   onTextChange,
+  onMatchingChange,
+  onRecordAssetPlay,
 }: AttemptQuestionCardProps) {
   const isAnswered = hasAnswerValue(answerValue);
 
@@ -192,6 +200,17 @@ export default function AttemptQuestionCard({
               sx={{ mt: 1.5, maxWidth: '100%', maxHeight: 320, borderRadius: 2 }}
             />
           )}
+          {question.stimulus.assets && question.stimulus.assets.length > 0 && (
+            <Stack spacing={1.25} sx={{ mt: 1.5 }}>
+              {question.stimulus.assets.map((asset) => (
+                <ListeningAudioPlayer
+                  key={asset.id}
+                  asset={asset}
+                  onRecordPlay={onRecordAssetPlay}
+                />
+              ))}
+            </Stack>
+          )}
         </Paper>
       )}
 
@@ -215,6 +234,18 @@ export default function AttemptQuestionCard({
         />
       )}
 
+      {question.assets && question.assets.length > 0 && (
+        <Stack spacing={1.25} sx={{ mb: 2 }}>
+          {question.assets.map((asset) => (
+            <ListeningAudioPlayer
+              key={asset.id}
+              asset={asset}
+              onRecordPlay={onRecordAssetPlay}
+            />
+          ))}
+        </Stack>
+      )}
+
       <QuestionInput
         question={question}
         answerValue={answerValue}
@@ -222,6 +253,7 @@ export default function AttemptQuestionCard({
         onSingleSelect={(optId) => onSingleSelect(question.id, optId)}
         onMultiToggle={(optId) => onMultiToggle(question.id, optId)}
         onTextChange={(text) => onTextChange(question.id, text)}
+        onMatchingChange={(optId, target) => onMatchingChange?.(question.id, optId, target)}
       />
     </Card>
   );
@@ -234,6 +266,7 @@ function QuestionInput({
   onSingleSelect,
   onMultiToggle,
   onTextChange,
+  onMatchingChange,
 }: {
   question: AttemptQuestionSnapshot;
   answerValue?: LocalAnswerValue;
@@ -241,7 +274,84 @@ function QuestionInput({
   onSingleSelect: (optionId: number) => void;
   onMultiToggle: (optionId: number) => void;
   onTextChange: (text: string) => void;
+  onMatchingChange: (optionId: number, target: string) => void;
 }) {
+  if (question.question_type === 'MATCHING') {
+    const currentMap = answerValue?.matchingAnswers ?? {};
+    const targets = question.matching_targets ?? [];
+    return (
+      <Stack spacing={1.25}>
+        <Typography variant="caption" color="text.secondary">
+          Pasangkan setiap pernyataan di sebelah kiri dengan pasangan yang paling tepat di sebelah
+          kanan.
+        </Typography>
+        {question.options.map((option) => {
+          const chosen = currentMap[String(option.id)] ?? '';
+          return (
+            <Stack
+              key={option.id}
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1.5}
+              sx={{
+                p: 1.5,
+                borderRadius: 2,
+                border: '1px solid',
+                borderColor: chosen ? '#0037b0' : '#e5eeff',
+                bgcolor: chosen ? 'rgba(220,225,255,.35)' : '#fff',
+                alignItems: { xs: 'stretch', sm: 'center' },
+              }}
+            >
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 1,
+                  flex: 1,
+                  minWidth: 0,
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 1.5,
+                    flexShrink: 0,
+                    display: 'grid',
+                    placeItems: 'center',
+                    bgcolor: chosen ? '#0037b0' : '#e5eeff',
+                    color: chosen ? '#fff' : '#0b1c30',
+                    fontWeight: 800,
+                  }}
+                >
+                  {optionLetter(option.order)}
+                </Box>
+                <MathText
+                  text={option.option_text}
+                  sx={{ flex: 1, fontSize: optionFontSize, lineHeight: 1.5, pt: 0.25 }}
+                />
+              </Box>
+              <TextField
+                select
+                size="small"
+                label="Pilih pasangan"
+                value={chosen}
+                onChange={(event) => onMatchingChange(option.id, event.target.value)}
+                sx={{ minWidth: { sm: 240 } }}
+              >
+                <MenuItem value="">-- Belum dipasangkan --</MenuItem>
+                {targets.map((target) => (
+                  <MenuItem key={target} value={target}>
+                    {target}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Stack>
+          );
+        })}
+      </Stack>
+    );
+  }
+
   if (TEXT_QUESTION_TYPES.has(question.question_type) || question.options.length === 0) {
     return (
       <TextField
@@ -405,6 +515,8 @@ function questionTypeLabel(type: string) {
       return 'Isian Singkat';
     case 'NUMERICAL':
       return 'Numerik';
+    case 'MATCHING':
+      return 'Menjodohkan';
     default:
       return type;
   }

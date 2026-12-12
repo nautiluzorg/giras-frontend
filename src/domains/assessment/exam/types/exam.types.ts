@@ -1,9 +1,20 @@
 import type { AssessmentStatus } from '@/domains/billing/types/billing.types';
 
+export interface ExamScalingConfig {
+  method?: 'LINEAR_RANGE' | 'MULTIPLIER' | '';
+  min_scale?: number;
+  max_scale?: number;
+  multiplier?: number;
+  offset?: number;
+  round_to_int?: boolean;
+  label?: string;
+}
+
 export interface Exam {
   id: number;
   title: string;
   description?: string;
+  instructions?: string;
   category?: number | null;
   category_code?: string | null;
   category_name?: string | null;
@@ -36,6 +47,9 @@ export interface Exam {
   assessment_status_label?: string;
   disclaimer_text?: string;
   effective_disclaimer?: string;
+  navigation_mode?: 'FREE' | 'LINEAR_LOCKED_SECTION';
+  navigation_mode_label?: string;
+  scaling_config?: ExamScalingConfig;
 }
 
 export interface ExamLeaderboardEntry {

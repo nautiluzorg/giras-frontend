@@ -3,9 +3,12 @@ import type { PaginatedResponse, PaginationParams } from '@/core/api/pagination'
 
 import type {
   Attempt,
+  AttemptAssetSnapshot,
   AttemptQuestionSnapshot,
   AttemptResultResponse,
+  AttemptSectionAdvanceResponse,
   ExamProctoringSummaryItem,
+  ExamScoreDistribution,
   MyAttemptHistoryItem,
   ParticipantDashboardSummary,
   ProctoringEventRecordResponse,
@@ -141,6 +144,39 @@ export async function getExamProctoringSummary(
         ...(params?.search ? { search: params.search } : {}),
       },
     },
+  );
+  return response.data;
+}
+
+export async function recordAttemptAssetPlay(
+  attemptId: number,
+  assetId: number,
+): Promise<AttemptAssetSnapshot> {
+  const response = await api.post<AttemptAssetSnapshot>(
+    `/attempts/${attemptId}/assets/${assetId}/play/`,
+    {},
+  );
+  return response.data;
+}
+
+export async function advanceAttemptSection(
+  attemptId: number,
+  sectionId: number,
+): Promise<AttemptSectionAdvanceResponse> {
+  const response = await api.post<AttemptSectionAdvanceResponse>(
+    `/attempts/${attemptId}/sections/${sectionId}/advance/`,
+    {},
+  );
+  return response.data;
+}
+
+export async function getExamScoreDistribution(
+  examId: number,
+  params?: { session_id?: number; bins?: number },
+): Promise<ExamScoreDistribution> {
+  const response = await api.get<ExamScoreDistribution>(
+    `/attempts/exams/${examId}/score-distribution/`,
+    { params },
   );
   return response.data;
 }
