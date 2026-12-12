@@ -28,6 +28,7 @@ import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
 
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
 import PageHeader from '@/components/ui/PageHeader';
@@ -74,6 +75,7 @@ export default function OrdersPage() {
 
   // Confirm manual transfer dialog state
   const [confirmTarget, setConfirmTarget] = useState<OrderRecord | null>(null);
+  const [cancelTargetInvoice, setCancelTargetInvoice] = useState<string | null>(null);
   const [paymentRef, setPaymentRef] = useState('');
   const [customerNote, setCustomerNote] = useState('');
   const [confirmError, setConfirmError] = useState('');
@@ -150,7 +152,7 @@ export default function OrdersPage() {
   };
 
   return (
-    <Box sx={{ maxWidth: 980, mx: 'auto', pb: 6 }}>
+    <Box sx={{ width: '100%', pb: 6 }}>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 2, mb: 3 }}
@@ -343,7 +345,7 @@ export default function OrdersPage() {
                               color="error"
                               startIcon={<CancelOutlinedIcon />}
                               disabled={cancelMutation.isPending}
-                              onClick={() => cancelMutation.mutate(order.invoice_number)}
+                              onClick={() => setCancelTargetInvoice(order.invoice_number)}
                             >
                               Batalkan
                             </Button>
@@ -443,6 +445,22 @@ export default function OrdersPage() {
           </DialogActions>
         </Box>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(cancelTargetInvoice)}
+        title="Batalkan Pesanan?"
+        description={`Pesanan ${cancelTargetInvoice ?? ''} akan dibatalkan dan tidak dapat dilanjutkan pembayarannya.`}
+        confirmLabel="Ya, Batalkan"
+        loading={cancelMutation.isPending}
+        onClose={() => setCancelTargetInvoice(null)}
+        onConfirm={() => {
+          if (cancelTargetInvoice) {
+            cancelMutation.mutate(cancelTargetInvoice, {
+              onSettled: () => setCancelTargetInvoice(null),
+            });
+          }
+        }}
+      />
     </Box>
   );
 }

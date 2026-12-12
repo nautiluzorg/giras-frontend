@@ -527,8 +527,18 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
         (target.tagName === 'INPUT' ||
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT' ||
-          target.isContentEditable)
+          target.tagName === 'BUTTON' ||
+          target.tagName === 'A' ||
+          target.isContentEditable ||
+          Boolean(
+            target.closest(
+              '[role="combobox"], [role="listbox"], [role="option"], [role="menu"], [role="dialog"]',
+            ),
+          ))
       ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"], [role="listbox"], [role="menu"]')) {
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -544,22 +554,39 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
         return;
       }
 
-      const firstVisible = currentQuestions[0];
-      if (!firstVisible) return;
+      // Only apply per-question answer/review shortcuts when displaying 1 question at a time
+      // so multi-question pages never silently overwrite question #1 while editing #2-#5.
+      if (currentQuestions.length !== 1) return;
+      const activeQuestion = currentQuestions[0];
+      if (!activeQuestion) return;
 
       const lower = event.key.toLowerCase();
       if (lower === 'r') {
         event.preventDefault();
-        handleToggleMarkForReview(firstVisible.id);
+        handleToggleMarkForReview(activeQuestion.id);
         return;
       }
 
-      if (firstVisible.question_type === 'SINGLE_CHOICE' || firstVisible.question_type === 'TRUE_FALSE') {
-        const keyMap: Record<string, number> = { a: 0, b: 1, c: 2, d: 3, e: 4, '1': 0, '2': 1, '3': 2, '4': 3, '5': 4 };
+      if (
+        activeQuestion.question_type === 'SINGLE_CHOICE' ||
+        activeQuestion.question_type === 'TRUE_FALSE'
+      ) {
+        const keyMap: Record<string, number> = {
+          a: 0,
+          b: 1,
+          c: 2,
+          d: 3,
+          e: 4,
+          '1': 0,
+          '2': 1,
+          '3': 2,
+          '4': 3,
+          '5': 4,
+        };
         const idx = keyMap[lower];
-        if (idx !== undefined && firstVisible.options[idx]) {
+        if (idx !== undefined && activeQuestion.options[idx]) {
           event.preventDefault();
-          handleSingleChoiceChange(firstVisible.id, firstVisible.options[idx].id);
+          handleSingleChoiceChange(activeQuestion.id, activeQuestion.options[idx].id);
         }
       }
     };
@@ -577,12 +604,16 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
     totalPages,
   ]);
 
-  const answeredCount =
-    questions?.filter((question) => hasAnswerValue(answers[question.id])).length ?? 0;
-  const markedCount =
-    questions?.filter((question) => markedForReview[question.id] === true).length ?? 0;
-  const unansweredCount = totalQuestions - answeredCount;
-  const progress = totalQuestions ? Math.round((answeredCount / totalQuestions) * 100) : 0;
+  const answeredCount = visibleQuestions.filter((question) =>
+    hasAnswerValue(answers[question.id]),
+  ).length;
+  const markedCount = visibleQuestions.filter(
+    (question) => markedForReview[question.id] === true,
+  ).length;
+  const unansweredCount = Math.max(0, totalQuestions - answeredCount);
+  const progress = totalQuestions
+    ? Math.min(100, Math.round((answeredCount / totalQuestions) * 100))
+    : 0;
   const scale = fontScaleValues[fontScale];
   const isAnySaving = Object.keys(savingItemIds).length > 0;
 
@@ -935,6 +966,14 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
                       <ButtonBase
                         key={item}
                         onClick={() => setFontScale(item)}
+                        aria-label={
+                          item === 'sm'
+                            ? 'Perkecil ukuran font'
+                            : item === 'lg'
+                              ? 'Perbesar ukuran font'
+                              : 'Ukuran font normal'
+                        }
+                        aria-pressed={fontScale === item}
                         sx={{
                           width: 28,
                           height: 28,
@@ -1104,7 +1143,11 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
                     Sebelumnya
                   </Button>
                   <FormControl size="small" sx={{ minWidth: 0, width: { xs: '100%', sm: 210 } }}>
-                    <Select value={currentPage} onChange={handlePageSelect}>
+                    <Select
+                      value={currentPage}
+                      onChange={handlePageSelect}
+                      inputProps={{ 'aria-label': 'Pilih halaman soal' }}
+                    >
                       {Array.from({ length: totalPages }, (_, index) => (
                         <MenuItem key={index} value={index}>
                           Halaman {index + 1} ({index * questionsPerPage + 1} -{' '}
@@ -1192,7 +1235,14 @@ function ExamAttemptContent({ attemptIdNumber }: { attemptIdNumber: number }) {
                     {progress}%
                   </Typography>
                 </Box>
-                <Box sx={{ height: 10, bgcolor: '#eff4ff', borderRadius: 10, overflow: 'hidden' }}>
+                <Box
+                  role="progressbar"
+                  aria-label="Progres pengerjaan ujian"
+                  aria-valuenow={progress}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  sx={{ height: 10, bgcolor: '#eff4ff', borderRadius: 10, overflow: 'hidden' }}
+                >
                   <Box
                     sx={{
                       width: `${progress}%`,

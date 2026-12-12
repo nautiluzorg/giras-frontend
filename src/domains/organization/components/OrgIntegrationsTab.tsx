@@ -265,48 +265,56 @@ export default function OrgIntegrationsTab({ orgId, canEdit }: OrgIntegrationsTa
           </Stack>
 
           <Stack spacing={1}>
-            {(keysQuery.data ?? []).map((key) => (
-              <Paper
-                key={key.id}
-                variant="outlined"
-                sx={{
-                  p: 1.5,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 1.5,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <Box>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 800 }}>
-                      {key.name}
+            {keysQuery.isLoading ? (
+              <Alert severity="info">Memuat daftar API Key...</Alert>
+            ) : keysQuery.isError ? (
+              <Alert severity="error">Gagal memuat daftar API Key organisasi.</Alert>
+            ) : (keysQuery.data ?? []).length === 0 ? (
+              <Alert severity="info">Belum ada API Key yang dibuat untuk organisasi ini.</Alert>
+            ) : (
+              (keysQuery.data ?? []).map((key) => (
+                <Paper
+                  key={key.id}
+                  variant="outlined"
+                  sx={{
+                    p: 1.5,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 1.5,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <Box>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 800 }}>
+                        {key.name}
+                      </Typography>
+                      <Chip size="small" label={`${key.key_prefix}***`} sx={{ fontFamily: 'monospace' }} />
+                      <Chip
+                        size="small"
+                        color={key.is_active ? 'success' : 'default'}
+                        label={key.is_active ? 'Aktif' : 'Dicabut'}
+                      />
+                    </Stack>
+                    <Typography variant="caption" color="text.secondary">
+                      Scopes: {(key.scopes ?? []).join(', ') || '-'}
                     </Typography>
-                    <Chip size="small" label={`${key.key_prefix}***`} sx={{ fontFamily: 'monospace' }} />
-                    <Chip
+                  </Box>
+                  {key.is_active && (
+                    <Button
                       size="small"
-                      color={key.is_active ? 'success' : 'default'}
-                      label={key.is_active ? 'Aktif' : 'Dicabut'}
-                    />
-                  </Stack>
-                  <Typography variant="caption" color="text.secondary">
-                    Scopes: {(key.scopes ?? []).join(', ') || '-'}
-                  </Typography>
-                </Box>
-                {key.is_active && (
-                  <Button
-                    size="small"
-                    color="error"
-                    variant="outlined"
-                    disabled={revokeKeyMutation.isPending}
-                    onClick={() => revokeKeyMutation.mutate(key.id)}
-                  >
-                    Cabut Key
-                  </Button>
-                )}
-              </Paper>
-            ))}
+                      color="error"
+                      variant="outlined"
+                      disabled={revokeKeyMutation.isPending}
+                      onClick={() => revokeKeyMutation.mutate(key.id)}
+                    >
+                      Cabut Key
+                    </Button>
+                  )}
+                </Paper>
+              ))
+            )}
           </Stack>
         </CardContent>
       </Card>
@@ -392,78 +400,86 @@ export default function OrgIntegrationsTab({ orgId, canEdit }: OrgIntegrationsTa
           </Stack>
 
           <Stack spacing={1.25}>
-            {(webhooksQuery.data ?? []).map((ep) => (
-              <Paper key={ep.id} variant="outlined" sx={{ p: 1.75, borderRadius: 2 }}>
-                <Stack
-                  direction={{ xs: 'column', sm: 'row' }}
-                  spacing={1}
-                  sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}
-                >
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 800 }}>
-                      {ep.name}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ wordBreak: 'break-all' }}>
-                      {ep.target_url}
-                    </Typography>
-                    <Stack direction="row" spacing={0.5} sx={{ mt: 0.5, flexWrap: 'wrap', gap: 0.5 }}>
-                      {ep.events.map((ev) => (
-                        <Chip key={ev} size="small" variant="outlined" label={ev} />
-                      ))}
-                    </Stack>
-                  </Box>
-                  <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      startIcon={<SendOutlinedIcon />}
-                      disabled={testPingMutation.isPending}
-                      onClick={() => testPingMutation.mutate(ep.id)}
-                    >
-                      Uji Ping
-                    </Button>
-                    <Button
-                      size="small"
-                      onClick={() =>
-                        setSelectedWebhookForLogs(selectedWebhookForLogs === ep.id ? null : ep.id)
-                      }
-                    >
-                      Log
-                    </Button>
-                    <IconButton
-                      size="small"
-                      color="error"
-                      aria-label={`Hapus webhook ${ep.name}`}
-                      onClick={() => deleteWebhookMutation.mutate(ep.id)}
-                    >
-                      <DeleteOutlinedIcon fontSize="small" />
-                    </IconButton>
-                  </Stack>
-                </Stack>
-
-                {selectedWebhookForLogs === ep.id && (
-                  <Box sx={{ mt: 1.5, pt: 1.5, borderTop: '1px dashed #cbd5e1' }}>
-                    <Typography variant="caption" sx={{ fontWeight: 700, display: 'block', mb: 0.75 }}>
-                      Riwayat Pengiriman Terbaru:
-                    </Typography>
-                    {(deliveriesQuery.data?.results ?? []).length === 0 ? (
-                      <Typography variant="caption" color="text.secondary">
-                        Belum ada log pengiriman.
+            {webhooksQuery.isLoading ? (
+              <Alert severity="info">Memuat daftar endpoint webhook...</Alert>
+            ) : webhooksQuery.isError ? (
+              <Alert severity="error">Gagal memuat daftar endpoint webhook organisasi.</Alert>
+            ) : (webhooksQuery.data ?? []).length === 0 ? (
+              <Alert severity="info">Belum ada endpoint webhook yang terdaftar.</Alert>
+            ) : (
+              (webhooksQuery.data ?? []).map((ep) => (
+                <Paper key={ep.id} variant="outlined" sx={{ p: 1.75, borderRadius: 2 }}>
+                  <Stack
+                    direction={{ xs: 'column', sm: 'row' }}
+                    spacing={1}
+                    sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}
+                  >
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 800 }}>
+                        {ep.name}
                       </Typography>
-                    ) : (
-                      <Stack spacing={0.5}>
-                        {(deliveriesQuery.data?.results ?? []).slice(0, 5).map((log) => (
-                          <Typography key={log.id} variant="caption" sx={{ fontFamily: 'monospace' }}>
-                            [{log.status}] {log.event_type} (HTTP {log.http_status_code ?? '-'}) •{' '}
-                            {log.signature.slice(0, 20)}...
-                          </Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ wordBreak: 'break-all' }}>
+                        {ep.target_url}
+                      </Typography>
+                      <Stack direction="row" spacing={0.5} sx={{ mt: 0.5, flexWrap: 'wrap', gap: 0.5 }}>
+                        {ep.events.map((ev) => (
+                          <Chip key={ev} size="small" variant="outlined" label={ev} />
                         ))}
                       </Stack>
-                    )}
-                  </Box>
-                )}
-              </Paper>
-            ))}
+                    </Box>
+                    <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        startIcon={<SendOutlinedIcon />}
+                        disabled={testPingMutation.isPending}
+                        onClick={() => testPingMutation.mutate(ep.id)}
+                      >
+                        Uji Ping
+                      </Button>
+                      <Button
+                        size="small"
+                        onClick={() =>
+                          setSelectedWebhookForLogs(selectedWebhookForLogs === ep.id ? null : ep.id)
+                        }
+                      >
+                        Log
+                      </Button>
+                      <IconButton
+                        size="small"
+                        color="error"
+                        aria-label={`Hapus webhook ${ep.name}`}
+                        onClick={() => deleteWebhookMutation.mutate(ep.id)}
+                      >
+                        <DeleteOutlinedIcon fontSize="small" />
+                      </IconButton>
+                    </Stack>
+                  </Stack>
+
+                  {selectedWebhookForLogs === ep.id && (
+                    <Box sx={{ mt: 1.5, pt: 1.5, borderTop: '1px dashed #cbd5e1' }}>
+                      <Typography variant="caption" sx={{ fontWeight: 700, display: 'block', mb: 0.75 }}>
+                        Riwayat Pengiriman Terbaru:
+                      </Typography>
+                      {(deliveriesQuery.data?.results ?? []).length === 0 ? (
+                        <Typography variant="caption" color="text.secondary">
+                          Belum ada log pengiriman.
+                        </Typography>
+                      ) : (
+                        <Stack spacing={0.5}>
+                          {(deliveriesQuery.data?.results ?? []).slice(0, 5).map((log) => (
+                            <Typography key={log.id} variant="caption" sx={{ fontFamily: 'monospace' }}>
+                              [{log.status}] {log.event_type} (HTTP {log.http_status_code ?? '-'}) •{' '}
+                              {log.signature.slice(0, 20)}...
+                            </Typography>
+                          ))}
+                        </Stack>
+                      )}
+                    </Box>
+                  )}
+                </Paper>
+              ))
+            )}
           </Stack>
         </CardContent>
       </Card>

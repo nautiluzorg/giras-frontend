@@ -52,10 +52,10 @@ import ExamSessionPanel from '../components/ExamSessionPanel';
 import ScoreDistributionCard from '../components/ScoreDistributionCard';
 
 const ASSESSMENT_STATUS_OPTIONS = [
-  { value: 'SIMULATION_PREP', label: 'Simulasi Persiapan / Latihan' },
-  { value: 'REGULATION_BASED', label: 'Berbasis Regulasi / Kisi-Kisi' },
-  { value: 'INSTITUTION_INTERNAL', label: 'Ujian Internal Institusi' },
-  { value: 'ORG_CUSTOM', label: 'Asesmen Buatan Organisasi' },
+  { value: 'PREPARATION_SIMULATION', label: 'Simulasi Persiapan / Latihan' },
+  { value: 'OFFICIAL_REGULATION', label: 'Berbasis Regulasi / Kisi-Kisi' },
+  { value: 'INSTITUTIONAL_INTERNAL', label: 'Ujian Internal Institusi' },
+  { value: 'ORGANIZATION_CUSTOM', label: 'Asesmen Buatan Organisasi' },
 ];
 
 export default function ExamManagementPage() {
@@ -68,7 +68,7 @@ export default function ExamManagementPage() {
   const [categoryId, setCategoryId] = useState('');
   const [educationLevelId, setEducationLevelId] = useState('');
   const [examTypeId, setExamTypeId] = useState('');
-  const [assessmentStatus, setAssessmentStatus] = useState('SIMULATION_PREP');
+  const [assessmentStatus, setAssessmentStatus] = useState('PREPARATION_SIMULATION');
   const [disclaimerText, setDisclaimerText] = useState('');
   const [accessToken, setAccessToken] = useState('');
   const [requireFullscreen, setRequireFullscreen] = useState(false);
@@ -144,7 +144,7 @@ export default function ExamManagementPage() {
       setCategoryId('');
       setEducationLevelId('');
       setExamTypeId('');
-      setAssessmentStatus('SIMULATION_PREP');
+      setAssessmentStatus('PREPARATION_SIMULATION');
       setDisclaimerText('');
       setAccessToken('');
       setSelectedExamId(exam.id);
@@ -452,6 +452,8 @@ export default function ExamManagementPage() {
             </Typography>
             {examsQuery.isLoading ? (
               <LoadingState message="Memuat exam..." />
+            ) : examsQuery.isError ? (
+              <Alert severity="error">Gagal memuat daftar exam aktif.</Alert>
             ) : !examsQuery.data?.length ? (
               <Alert severity="info">Belum ada exam aktif.</Alert>
             ) : (
@@ -573,6 +575,8 @@ export default function ExamManagementPage() {
 
                 {revisionsQuery.isLoading ? (
                   <LoadingState message="Memuat revisions..." />
+                ) : revisionsQuery.isError ? (
+                  <Alert severity="error">Gagal memuat daftar revisi untuk exam ini.</Alert>
                 ) : !revisionsQuery.data?.length ? (
                   <Alert severity="warning">Exam ini belum memiliki revision.</Alert>
                 ) : (
@@ -725,28 +729,30 @@ export default function ExamManagementPage() {
                 />
               </Stack>
 
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>No</TableCell>
-                    <TableCell align="right">Valid</TableCell>
-                    <TableCell align="right">Benar</TableCell>
-                    <TableCell align="right">Facility Index (p)</TableCell>
-                    <TableCell align="right">Point-Biserial (rpb)</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {cttReport.item_statistics.map((stat) => (
-                    <TableRow key={stat.id}>
-                      <TableCell>Soal #{stat.question_order}</TableCell>
-                      <TableCell align="right">{stat.valid_responses}</TableCell>
-                      <TableCell align="right">{stat.correct_responses}</TableCell>
-                      <TableCell align="right">{stat.facility_index ?? '-'}</TableCell>
-                      <TableCell align="right">{stat.point_biserial ?? '-'}</TableCell>
+              <Box sx={{ overflowX: 'auto' }}>
+                <Table size="small" sx={{ minWidth: 520 }}>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>No</TableCell>
+                      <TableCell align="right">Valid</TableCell>
+                      <TableCell align="right">Benar</TableCell>
+                      <TableCell align="right">Facility Index (p)</TableCell>
+                      <TableCell align="right">Point-Biserial (rpb)</TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHead>
+                  <TableBody>
+                    {cttReport.item_statistics.map((stat) => (
+                      <TableRow key={stat.id}>
+                        <TableCell>Soal #{stat.question_order}</TableCell>
+                        <TableCell align="right">{stat.valid_responses}</TableCell>
+                        <TableCell align="right">{stat.correct_responses}</TableCell>
+                        <TableCell align="right">{stat.facility_index ?? '-'}</TableCell>
+                        <TableCell align="right">{stat.point_biserial ?? '-'}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Box>
             </Card>
           )}
 
@@ -800,6 +806,10 @@ export default function ExamManagementPage() {
               {proctoringQuery.isLoading ? (
                 <Box sx={{ p: 3 }}>
                   <LoadingState message="Memuat laporan integritas..." />
+                </Box>
+              ) : proctoringQuery.isError ? (
+                <Box sx={{ px: 3, pb: 3 }}>
+                  <Alert severity="error">Gagal memuat laporan integritas peserta.</Alert>
                 </Box>
               ) : !proctoringRows.length ? (
                 <Box sx={{ px: 3, pb: 3 }}>

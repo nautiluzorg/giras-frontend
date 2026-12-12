@@ -13,6 +13,7 @@ import {
 
 const AppLayout = lazy(() => import('@/layouts/AppLayout'));
 const LandingPage = lazy(() => import('@/app/pages/LandingPage'));
+const NotFoundPage = lazy(() => import('@/app/pages/NotFoundPage'));
 const ProductCatalogPage = lazy(() => import('@/app/pages/ProductCatalogPage'));
 const LoginPage = lazy(() => import('@/app/pages/LoginPage'));
 const RegisterPage = lazy(() => import('@/app/pages/RegisterPage'));
@@ -300,6 +301,10 @@ const router = createBrowserRouter([
         ),
       },
     ],
+  },
+  {
+    path: '*',
+    element: withSuspense(<NotFoundPage />),
   },
 ]);
 

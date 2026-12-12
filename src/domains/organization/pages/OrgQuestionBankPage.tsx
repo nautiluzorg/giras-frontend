@@ -878,12 +878,12 @@ function OrgQuestionDetailDialog({
         const res = await reviewOrgQuestion(orgId, versionId, {
           decision: 'APPROVED',
           comments: comment || 'Disetujui oleh staf institusi',
-          content_accuracy: 5,
-          answer_key_accuracy: 5,
-          academic_relevance: 5,
-          language_clarity: 5,
+          content_accuracy_score: 5,
+          answer_key_accuracy_score: 5,
+          academic_relevance_score: 5,
+          language_clarity_score: 5,
           ambiguity_score: 5,
-          difficulty_alignment: 5,
+          difficulty_appropriateness_score: 5,
           reference_verified: true,
         });
         return res.version;

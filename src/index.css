@@ -19,6 +19,7 @@ body {
   width: 100%;
   max-width: 100%;
   overflow-x: hidden;
+  font-family: 'Poppins', Inter, Roboto, Arial, sans-serif;
   background-color: #f8fafc;
   color: #0f172a;
 }

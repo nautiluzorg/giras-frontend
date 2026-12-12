@@ -65,7 +65,7 @@ export default function OrgSwitcher({ onAfterSwitch }: OrgSwitcherProps) {
             {isStaff ? 'Workspace Internal' : 'Mode Peserta Aktif'}
           </Typography>
           <Typography sx={{ color: '#0b1c30', fontSize: 13, fontWeight: 700, mt: 0.25 }}>
-            {isStaff ? 'Authoring & Analytics' : 'CAT Simulation Ready'}
+            {isStaff ? 'Bank Soal & Analitik' : 'Siap Simulasi CBT'}
           </Typography>
         </Box>
       </Box>

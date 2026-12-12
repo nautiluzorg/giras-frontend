@@ -4,6 +4,7 @@ export type TargetAssessment = string;
 
 export interface ParticipantProfileData {
   full_name: string;
+  avatar_url?: string;
   phone_number: string;
   target_assessment: TargetAssessment;
   education_level?: number | null;

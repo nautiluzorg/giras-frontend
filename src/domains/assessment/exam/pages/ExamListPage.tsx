@@ -4,7 +4,6 @@ import {
   Alert,
   Box,
   Chip,
-  Container,
   InputAdornment,
   Paper,
   Stack,
@@ -16,7 +15,7 @@ import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
 
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
@@ -41,7 +40,14 @@ interface StartDialogState {
 }
 
 export default function ExamListPage() {
-  const [query, setQuery] = useState('');
+  const [searchParams] = useSearchParams();
+  const urlSearch = searchParams.get('search') ?? '';
+  const [prevUrlSearch, setPrevUrlSearch] = useState(urlSearch);
+  const [query, setQuery] = useState(urlSearch);
+  if (urlSearch !== prevUrlSearch) {
+    setPrevUrlSearch(urlSearch);
+    setQuery(urlSearch);
+  }
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedEducationLevel, setSelectedEducationLevel] = useState('');
   const [startingExamId, setStartingExamId] = useState<number | null>(null);
@@ -148,15 +154,16 @@ export default function ExamListPage() {
         component="section"
         sx={{
           bgcolor: '#eff4ff',
-          px: { xs: 2, md: 4 },
-          py: { xs: 3, md: 5 },
+          px: { xs: 2, md: 3 },
+          py: { xs: 3, md: 4 },
+          borderRadius: 3,
         }}
       >
-        <Container maxWidth="xl" disableGutters>
+        <Box sx={{ width: '100%' }}>
           <Box sx={{ maxWidth: 820 }}>
             <Chip
               icon={<AssignmentOutlinedIcon />}
-              label="GIRAS TRYOUT CATALOG"
+              label="KATALOG TRYOUT GIRAS"
               size="small"
               sx={{
                 bgcolor: '#dce9ff',
@@ -179,7 +186,7 @@ export default function ExamListPage() {
             </Typography>
             <Typography sx={{ mt: 1.5, color: '#434655', lineHeight: 1.8 }}>
               Temukan paket ujian yang tersedia di GIRAS, lalu mulai simulasi
-              dengan alur pengerjaan dan timer yang terhubung ke backend.
+              dengan timer server otomatis dan penilaian langsung.
             </Typography>
           </Box>
 
@@ -250,11 +257,11 @@ export default function ExamListPage() {
               )}
             </Alert>
           )}
-        </Container>
+        </Box>
       </Box>
 
-      <Box sx={{ px: { xs: 2, md: 4 }, py: 2 }}>
-        <Container maxWidth="xl" disableGutters>
+      <Box sx={{ py: 2.5 }}>
+        <Box sx={{ width: '100%' }}>
           <Box
             sx={{
               display: 'flex',
@@ -276,7 +283,7 @@ export default function ExamListPage() {
               sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#475569' }}
             >
               <VerifiedUserOutlinedIcon sx={{ fontSize: 16, color: '#2563eb' }} />
-              Data berasal dari backend GIRAS
+              Tersinkronisasi otomatis dengan akun GIRAS
             </Typography>
           </Box>
 
@@ -321,7 +328,7 @@ export default function ExamListPage() {
               </Box>
             )}
           </Box>
-        </Container>
+        </Box>
       </Box>
 
       <StartExamDialog

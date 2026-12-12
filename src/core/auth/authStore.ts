@@ -48,7 +48,7 @@ interface AuthState {
   user: UserProfile | null;
   isHydrating: boolean;
   setTokens: (access: string, refresh: string, remember?: boolean) => void;
-  updateAccessToken: (access: string) => void;
+  updateAccessToken: (access: string, nextRefresh?: string) => void;
   setUser: (user: UserProfile | null) => void;
   setHydrating: (hydrating: boolean) => void;
   clearAuth: () => void;
@@ -65,8 +65,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ accessToken: access, refreshToken: refresh });
   },
 
-  updateAccessToken: (access) => {
-    const refresh = get().refreshToken;
+  updateAccessToken: (access, nextRefresh) => {
+    const currentRefresh = get().refreshToken;
+    // Guard against logout-vs-refresh race: never resurrect a cleared session.
+    if (!currentRefresh) {
+      return;
+    }
+    const effectiveRefresh = nextRefresh || currentRefresh;
     const isLocal = (() => {
       try {
         return window.localStorage.getItem(STORAGE_MODE_KEY) !== 'session';
@@ -74,10 +79,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return true;
       }
     })();
-    if (refresh) {
-      persistTokens(access, refresh, isLocal);
-    }
-    set({ accessToken: access });
+    persistTokens(access, effectiveRefresh, isLocal);
+    set({ accessToken: access, refreshToken: effectiveRefresh });
   },
 
   setUser: (user) => set({ user }),

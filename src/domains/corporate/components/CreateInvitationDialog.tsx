@@ -98,9 +98,9 @@ export default function CreateInvitationDialog({
     setError('');
     try {
       const created = await createRequisitionInvitations(orgId, requisitionId, {
-        stage: Number(stageId),
+        stage_id: Number(stageId),
         application_ids: selectedCandidates.map((c) => c.id),
-        exam: Number(effectiveExamId),
+        exam_id: Number(effectiveExamId),
         expires_in_hours: Math.round(hours),
         max_uses: Math.round(uses),
         notes: notes.trim(),

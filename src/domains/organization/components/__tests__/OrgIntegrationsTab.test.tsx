@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useAuthStore } from '@/core/auth/authStore';
 import * as billingApi from '@/domains/billing/api/billingApi';
 import B2CSubscriptionSection from '@/domains/billing/components/B2CSubscriptionSection';
 
@@ -19,6 +20,17 @@ describe('FE-4.3 B2C Subscriptions & Organization Integrations', () => {
 
   beforeEach(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    useAuthStore.setState({
+      user: {
+        id: 2,
+        username: 'peserta1',
+        email: 'peserta1@example.com',
+        is_superuser: false,
+        roles: ['Participant'],
+      },
+      accessToken: 'test-token',
+      refreshToken: 'test-refresh',
+    });
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);

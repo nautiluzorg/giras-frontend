@@ -30,6 +30,8 @@ import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
 import PageHeader from '@/components/ui/PageHeader';
 import { getApiErrorMessage } from '@/core/api/apiError';
+import { useAuthStore, userHasAnyRole } from '@/core/auth/authStore';
+import { ADMIN_ROLES } from '@/core/auth/auth.types';
 
 import {
   getOrgSubscriptionStatus,
@@ -37,6 +39,7 @@ import {
 } from '../api/organizationApi';
 import { useOrganizationDetail } from '../hooks/useOrganizations';
 import { useOrgContextStore } from '../stores/orgContextStore';
+import { hasOrgRole, ORG_STAFF_ROLES } from '../types/organization.types';
 import type { SubscriptionStatus } from '../types/organization.types';
 import { computeQuotaMetric, formatIdrCurrency } from '../utils/orgHelpers';
 
@@ -74,6 +77,8 @@ export default function OrgSubscriptionPage() {
   const orgId = Number(params.orgId);
   const validOrgId = Number.isInteger(orgId) && orgId > 0 ? orgId : null;
   const setActiveOrgId = useOrgContextStore((state) => state.setActiveOrgId);
+  const user = useAuthStore((state) => state.user);
+  const isPlatformAdmin = userHasAnyRole(user, ADMIN_ROLES);
 
   useEffect(() => {
     if (validOrgId) {
@@ -82,10 +87,11 @@ export default function OrgSubscriptionPage() {
   }, [setActiveOrgId, validOrgId]);
 
   const orgQuery = useOrganizationDetail(validOrgId);
+  const isStaff = hasOrgRole(orgQuery.data?.my_role ?? null, ORG_STAFF_ROLES, isPlatformAdmin);
   const subQuery = useQuery({
     queryKey: ['org-subscription-status', validOrgId],
     queryFn: () => getOrgSubscriptionStatus(validOrgId as number),
-    enabled: Boolean(validOrgId),
+    enabled: Boolean(validOrgId) && isStaff,
   });
   const plansQuery = useQuery({
     queryKey: ['public-subscription-plans'],
@@ -101,11 +107,31 @@ export default function OrgSubscriptionPage() {
     );
   }
 
-  if (orgQuery.isLoading || subQuery.isLoading) {
+  if (orgQuery.isLoading || (isStaff && subQuery.isLoading)) {
     return <LoadingState message="Memuat status langganan & kuota institusi..." />;
   }
 
-  if (orgQuery.isError || subQuery.isError || !subQuery.data) {
+  if (orgQuery.isError) {
+    return (
+      <ErrorState
+        message={
+          getApiErrorMessage(orgQuery.error, 'Tidak dapat memuat informasi organisasi.') ??
+          'Gagal memuat organisasi.'
+        }
+      />
+    );
+  }
+
+  if (!isStaff) {
+    return (
+      <Alert severity="warning" sx={{ borderRadius: 3 }}>
+        Akses dibatasi. Status langganan &amp; kuota institusi hanya dapat dilihat oleh staf
+        institusi.
+      </Alert>
+    );
+  }
+
+  if (subQuery.isError || !subQuery.data) {
     const err = subQuery.error ?? orgQuery.error;
     return (
       <ErrorState

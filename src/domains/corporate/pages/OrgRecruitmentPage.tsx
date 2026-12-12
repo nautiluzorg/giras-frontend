@@ -758,6 +758,8 @@ function OrgRecruitmentWorkspace({ org }: { org: OrganizationRecord }) {
 
                 {stagesQuery.isLoading ? (
                   <LoadingState message="Memuat tahapan seleksi..." />
+                ) : stagesQuery.isError ? (
+                  <Alert severity="error">Gagal memuat daftar tahapan seleksi.</Alert>
                 ) : (stagesQuery.data?.length ?? 0) === 0 ? (
                   <Alert severity="info">
                     Belum ada tahapan seleksi. Tambahkan tahap CBT maupun Non-CBT (Wawancara /
@@ -889,6 +891,8 @@ function OrgRecruitmentWorkspace({ org }: { org: OrganizationRecord }) {
 
                 {candidatesQuery.isLoading ? (
                   <LoadingState message="Memuat daftar kandidat..." />
+                ) : candidatesQuery.isError ? (
+                  <Alert severity="error">Gagal memuat daftar kandidat lowongan ini.</Alert>
                 ) : candidateRows.length === 0 ? (
                   <Alert severity="info">
                     Belum ada kandidat pada lowongan ini. Tambah manual atau gunakan{' '}
@@ -902,6 +906,7 @@ function OrgRecruitmentWorkspace({ org }: { org: OrganizationRecord }) {
                           <TableRow>
                             <TableCell padding="checkbox">
                               <Checkbox
+                                slotProps={{ input: { 'aria-label': 'Pilih semua kandidat' } }}
                                 checked={
                                   candidateRows.length > 0 &&
                                   selectedCandIds.length === candidateRows.length
@@ -927,6 +932,9 @@ function OrgRecruitmentWorkspace({ org }: { org: OrganizationRecord }) {
                             <TableRow key={cand.id} hover>
                               <TableCell padding="checkbox">
                                 <Checkbox
+                                  slotProps={{
+                                    input: { 'aria-label': `Pilih kandidat ${cand.full_name}` },
+                                  }}
                                   checked={selectedCandIds.includes(cand.id)}
                                   onChange={() => toggleCandidateSelect(cand.id)}
                                 />
@@ -981,6 +989,8 @@ function OrgRecruitmentWorkspace({ org }: { org: OrganizationRecord }) {
               <Stack spacing={2}>
                 {invitationsQuery.isLoading ? (
                   <LoadingState message="Memuat daftar undangan privat..." />
+                ) : invitationsQuery.isError ? (
+                  <Alert severity="error">Gagal memuat daftar undangan privat.</Alert>
                 ) : (invitationsQuery.data?.results.length ?? 0) === 0 ? (
                   <Alert severity="info">
                     Belum ada undangan privat. Pilih kandidat di tab <strong>Kandidat</strong> lalu

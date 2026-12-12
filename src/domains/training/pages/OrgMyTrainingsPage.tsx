@@ -297,7 +297,11 @@ export default function OrgMyTrainingsPage() {
             </Typography>
           </Stack>
 
-          {certificates.length === 0 ? (
+          {certsQuery.isLoading ? (
+            <LoadingState message="Memuat daftar sertifikat internal Anda..." />
+          ) : certsQuery.isError ? (
+            <Alert severity="error">Gagal memuat daftar sertifikat internal Anda.</Alert>
+          ) : certificates.length === 0 ? (
             <Alert severity="info">
               Belum ada sertifikat internal yang diterbitkan untuk akun Anda pada organisasi ini.
             </Alert>

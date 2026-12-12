@@ -363,6 +363,11 @@ function QuestionInput({
             ? 'Masukkan jawaban angka...'
             : 'Tulis jawaban Anda di sini...'
         }
+        slotProps={{
+          htmlInput: {
+            'aria-label': `Jawaban soal nomor ${question.order}`,
+          },
+        }}
         value={answerValue?.answerText ?? ''}
         onChange={(event) => onTextChange(event.target.value)}
       />
@@ -493,6 +498,10 @@ function QuestionInput({
               border: '1px solid',
               borderColor: isSelected ? '#0037b0' : '#e5eeff',
               '&:hover': { bgcolor: '#eff4ff' },
+              '&:focus-within': {
+                outline: '2px solid #0037b0',
+                outlineOffset: 2,
+              },
             }}
           />
         );

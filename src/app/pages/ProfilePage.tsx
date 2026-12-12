@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   Card,
@@ -24,9 +25,11 @@ import {
 } from '@mui/material';
 import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
 import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined';
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import LockResetOutlinedIcon from '@mui/icons-material/LockResetOutlined';
 import MarkEmailReadOutlinedIcon from '@mui/icons-material/MarkEmailReadOutlined';
+import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
@@ -37,10 +40,12 @@ import { getApiErrorMessage } from '@/core/api/apiError';
 import {
   changePassword,
   deactivateAccount,
+  deleteMyAvatar,
   exportMyPersonalData,
   fetchCurrentUser,
   resendVerificationEmail,
   updateMyProfile,
+  uploadMyAvatar,
 } from '@/core/auth/authApi';
 import type { TargetAssessment } from '@/core/auth/auth.types';
 import { useAuthStore } from '@/core/auth/authStore';
@@ -82,6 +87,88 @@ function ProfilePageContent() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [profileSuccess, setProfileSuccess] = useState('');
+
+  // Avatar photo state
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarFeedback, setAvatarFeedback] = useState<{
+    severity: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  const avatarUrl = user?.profile?.avatar_url?.trim() || '';
+  const displayNameForAvatar =
+    user?.profile?.full_name?.trim() || user?.username || 'Pengguna GIRAS';
+  const avatarInitials = displayNameForAvatar
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+
+  const handleAvatarFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setAvatarFeedback(null);
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setAvatarFeedback({
+        severity: 'error',
+        text: 'Format foto harus PNG, JPG/JPEG, atau WEBP.',
+      });
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setAvatarFeedback({
+        severity: 'error',
+        text: 'Ukuran foto profil maksimal 2 MB.',
+      });
+      return;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      const updatedUser = await uploadMyAvatar(file);
+      setUser(updatedUser);
+      setAvatarFeedback({
+        severity: 'success',
+        text: 'Foto profil berhasil diperbarui.',
+      });
+    } catch (err) {
+      setAvatarFeedback({
+        severity: 'error',
+        text:
+          getApiErrorMessage(err, 'Gagal mengunggah foto profil.') ??
+          'Gagal mengunggah foto profil.',
+      });
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleDeleteAvatar = async () => {
+    setAvatarFeedback(null);
+    setUploadingAvatar(true);
+    try {
+      const updatedUser = await deleteMyAvatar();
+      setUser(updatedUser);
+      setAvatarFeedback({
+        severity: 'success',
+        text: 'Foto profil berhasil dihapus.',
+      });
+    } catch (err) {
+      setAvatarFeedback({
+        severity: 'error',
+        text:
+          getApiErrorMessage(err, 'Gagal menghapus foto profil.') ??
+          'Gagal menghapus foto profil.',
+      });
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   // Email verification state
   const [resendingEmail, setResendingEmail] = useState(false);
@@ -270,7 +357,7 @@ function ProfilePageContent() {
   };
 
   return (
-    <Box sx={{ maxWidth: 1040, mx: 'auto', pb: 6 }}>
+    <Box sx={{ width: '100%', pb: 6 }}>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 2, mb: 3 }}
@@ -380,6 +467,87 @@ function ProfilePageContent() {
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2.5 }}>
                 Digunakan untuk personalisasi paket simulasi, ringkasan hasil evaluasi, dan analitik wilayah.
               </Typography>
+
+              {/* Participant Profile Photo */}
+              <Box
+                sx={{
+                  p: 2,
+                  mb: 2.5,
+                  borderRadius: 2.5,
+                  bgcolor: '#f8faff',
+                  border: '1px solid #e5eeff',
+                }}
+              >
+                <Stack
+                  direction={{ xs: 'column', sm: 'row' }}
+                  sx={{ alignItems: { xs: 'flex-start', sm: 'center' }, gap: 2 }}
+                >
+                  <Avatar
+                    src={avatarUrl || undefined}
+                    alt={displayNameForAvatar}
+                    sx={{
+                      width: 76,
+                      height: 76,
+                      bgcolor: '#1d4ed8',
+                      fontSize: 24,
+                      fontWeight: 800,
+                      border: '2px solid #dbeafe',
+                    }}
+                  >
+                    {avatarInitials}
+                  </Avatar>
+                  <Box sx={{ flex: 1 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0b1c30' }}>
+                      Foto Profil Peserta
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.25 }}>
+                      Format PNG, JPG, atau WEBP (maks. 2 MB). Otomatis dipotong persegi 1:1 dan dikompresi WebP.
+                    </Typography>
+                    <input
+                      ref={avatarInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      hidden
+                      aria-label="Pilih file foto profil"
+                      onChange={handleAvatarFileChange}
+                    />
+                    <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        disabled={uploadingAvatar}
+                        onClick={() => avatarInputRef.current?.click()}
+                        startIcon={
+                          uploadingAvatar ? (
+                            <CircularProgress size={14} color="inherit" />
+                          ) : (
+                            <PhotoCameraOutlinedIcon />
+                          )
+                        }
+                      >
+                        {uploadingAvatar ? 'Memproses...' : avatarUrl ? 'Ganti Foto' : 'Unggah Foto'}
+                      </Button>
+                      {avatarUrl && (
+                        <Button
+                          size="small"
+                          variant="text"
+                          color="error"
+                          disabled={uploadingAvatar}
+                          onClick={handleDeleteAvatar}
+                          startIcon={<DeleteOutlinedIcon />}
+                        >
+                          Hapus Foto
+                        </Button>
+                      )}
+                    </Stack>
+                  </Box>
+                </Stack>
+                {avatarFeedback && (
+                  <Alert severity={avatarFeedback.severity} sx={{ mt: 1.5 }}>
+                    {avatarFeedback.text}
+                  </Alert>
+                )}
+              </Box>
 
               {profileError && (
                 <Alert severity="error" sx={{ mb: 2 }}>

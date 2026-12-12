@@ -57,7 +57,7 @@ import cpnsPembekalan from '@/assets/carousel/cpns-pembekalan.webp';
 import kedinasanBimbel from '@/assets/carousel/kedinasan-bimbel.webp';
 import instansiLan from '@/assets/carousel/instansi-lan.webp';
 
-const fontFamily = '"Plus Jakarta Sans", Inter, Roboto, Arial, sans-serif';
+const fontFamily = '"Poppins", Inter, Roboto, Arial, sans-serif';
 const blue = '#2563eb';
 const navy = '#0b132b';
 const orange = '#f97316';
@@ -195,7 +195,7 @@ export default function LandingPage() {
         <Box sx={{ width: 280, p: 2 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
             <Logo />
-            <IconButton onClick={() => setMobileMenuOpen(false)}><CloseIcon /></IconButton>
+            <IconButton onClick={() => setMobileMenuOpen(false)} aria-label="Tutup menu"><CloseIcon /></IconButton>
           </Box>
           {navItems.map(([label, href]) => (
             <Button key={href} fullWidth href={href} onClick={() => setMobileMenuOpen(false)} sx={{ justifyContent: 'flex-start', py: 1.25, color: 'text.primary' }}>
@@ -274,7 +274,7 @@ function Header({ onMenuClick }: { onMenuClick: () => void }) {
               Daftar Gratis
             </Button>
           </Box>
-          <IconButton onClick={onMenuClick} sx={{ display: { xs: 'inline-flex', sm: 'none' } }} aria-label="Buka menu">
+          <IconButton onClick={onMenuClick} sx={{ display: { xs: 'inline-flex', lg: 'none' } }} aria-label="Buka menu">
             <MenuIcon />
           </IconButton>
         </Box>
@@ -283,15 +283,15 @@ function Header({ onMenuClick }: { onMenuClick: () => void }) {
   );
 }
 
-function Logo() {
+function Logo({ light = false }: { light?: boolean }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
       <Box sx={{ width: 40, height: 40, borderRadius: 1.5, bgcolor: blue, color: '#fff', display: 'grid', placeItems: 'center' }}>
         <VerifiedOutlinedIcon />
       </Box>
       <Box>
-        <Typography sx={{ fontWeight: 900, letterSpacing: '.08em', lineHeight: 1, color: '#0f172a' }}>GIRAS</Typography>
-        <Typography sx={{ fontSize: '0.58rem', fontWeight: 700, letterSpacing: '.12em', color: '#64748b', mt: 0.3 }}>TRYOUT CENTER</Typography>
+        <Typography sx={{ fontWeight: 900, letterSpacing: '.08em', lineHeight: 1, color: light ? '#fff' : '#0f172a' }}>GIRAS</Typography>
+        <Typography sx={{ fontSize: '0.58rem', fontWeight: 700, letterSpacing: '.12em', color: light ? '#94a3b8' : '#64748b', mt: 0.3 }}>TRYOUT CENTER</Typography>
       </Box>
     </Box>
   );
@@ -340,7 +340,7 @@ function HeroSection() {
         >
           {/* Aksen emas: satu-satunya warna hangat di hero */}
           <Chip
-            label="#1 PLATFORM ASSESSMENT & CBT"
+            label="PLATFORM ASESMEN & CBT DIGITAL INDONESIA"
             icon={<StarRoundedIcon />}
             sx={{
               mb: 3,
@@ -370,7 +370,7 @@ function HeroSection() {
               filter: 'drop-shadow(0 0 10px rgba(255,255,255,.85))',
             }}
           >
-            ONLINE DIGITAL ASSESSMENT{' '}
+            PLATFORM ASESMEN DIGITAL{' '}
             <Box
               component="span"
               sx={{
@@ -382,7 +382,7 @@ function HeroSection() {
                 WebkitTextFillColor: 'transparent',
               }}
             >
-              &amp; EXAMINATION PLATFORM
+              &amp; UJIAN CBT TERPADU
             </Box>
           </Typography>
 
@@ -397,7 +397,7 @@ function HeroSection() {
               textShadow: halo,
             }}
           >
-            Ukur Kemampuanmu,Tingkatkan Potensimu dan  Raih Masa Depanmu!
+            Ukur Kemampuanmu, Tingkatkan Potensimu, dan Raih Masa Depanmu!
           </Typography>
 
           <Typography
@@ -430,7 +430,7 @@ function HeroSection() {
             {/* Tombol utama: biru pekat */}
             <Button
               component={Link}
-              to="/exams"
+              to="/packages"
               variant="contained"
               size="large"
               startIcon={<PlayCircleOutlinedIcon />}
@@ -565,7 +565,7 @@ function HeroPreview() {
         </Box>
         <Box sx={{ p: { xs: 2, sm: 3 }, bgcolor: '#f8fafc' }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, alignItems: 'center', pb: 2, borderBottom: '1px solid #e2e8f0' }}>
-            <Box><Typography sx={{ fontWeight: 800, fontSize: '1.1rem' }}>Hi, Selamat Belajar!</Typography><Typography variant="caption" color="text.secondary">Contoh dashboard peserta GIRAS</Typography></Box>
+            <Box><Typography sx={{ fontWeight: 800, fontSize: '1.1rem' }}>Hi, Selamat Belajar!</Typography><Typography variant="caption" color="text.secondary">Ringkasan progres &amp; kesiapan belajar GIRAS</Typography></Box>
             <Chip icon={<SchoolOutlinedIcon />} label="Paket Tryout" sx={{ display: { xs: 'none', sm: 'inline-flex' }, bgcolor: '#fff' }} />
           </Box>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 1.25, my: 2 }}>
@@ -602,7 +602,7 @@ function MockBar({ label, value, color }: { label: string; value: number; color:
 }
 
 function TrendChart() {
-  return <Box sx={{ height: 95, mt: 1 }}><svg width="100%" height="100%" viewBox="0 0 300 100" preserveAspectRatio="none"><line x1="10" x2="290" y1="85" y2="85" stroke="#e2e8f0" /><line x1="10" x2="290" y1="45" y2="45" stroke="#f1f5f9" /><polyline points="15,78 70,62 125,55 180,43 235,32 285,16" fill="none" stroke={blue} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /><circle cx="285" cy="16" r="5" fill={orange} stroke="#fff" strokeWidth="2" /></svg></Box>;
+  return <Box sx={{ height: 95, mt: 1 }}><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 300 100" preserveAspectRatio="none"><line x1="10" x2="290" y1="85" y2="85" stroke="#e2e8f0" /><line x1="10" x2="290" y1="45" y2="45" stroke="#f1f5f9" /><polyline points="15,78 70,62 125,55 180,43 235,32 285,16" fill="none" stroke={blue} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /><circle cx="285" cy="16" r="5" fill={orange} stroke="#fff" strokeWidth="2" /></svg></Box>;
 }
 
 function PhonePreview() {
@@ -614,7 +614,7 @@ function PhonePreview() {
           <Box sx={{ p: 1.25, mt: 1.5, borderRadius: 2, bgcolor: '#fffbeb', border: '1px solid #fde68a', display: 'flex', justifyContent: 'space-between', gap: 1 }}><Box><Typography sx={{ fontSize: '0.55rem', color: '#b45309', fontWeight: 800, textTransform: 'uppercase' }}>Sisa waktu</Typography><Typography sx={{ fontWeight: 900, fontFamily: 'monospace' }}>01:29:45</Typography></Box><Chip label="Soal 12" size="small" sx={{ bgcolor: blue, color: '#fff', fontSize: '0.6rem' }} /></Box>
           <Typography sx={{ mt: 2, fontSize: '0.7rem', color: '#475569', lineHeight: 1.5 }}><Box component="span" sx={{ display: 'block', color: blue, fontWeight: 800, fontSize: '0.6rem', mb: 0.5 }}>Soal 12 dari 110</Box>Ibukota negara Indonesia yang resmi diatur dalam Undang-Undang IKN adalah?</Typography>
           {['Surabaya', 'Bandung', 'Nusantara', 'Medan', 'Makassar'].map((option, index) => <Box key={option} sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 0.8, mt: 0.75, borderRadius: 1.5, border: '1px solid', borderColor: option === 'Nusantara' ? '#10b981' : '#e2e8f0', bgcolor: option === 'Nusantara' ? '#ecfdf5' : '#fff' }}><Box sx={{ width: 20, height: 20, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: option === 'Nusantara' ? '#059669' : '#f8fafc', color: option === 'Nusantara' ? '#fff' : '#64748b', fontSize: '0.6rem', fontWeight: 800 }}>{String.fromCharCode(65 + index)}</Box><Typography sx={{ fontSize: '0.65rem', fontWeight: option === 'Nusantara' ? 700 : 500 }}>{option}</Typography></Box>)}
-          <Box sx={{ display: 'flex', gap: 1, mt: 1.5, pt: 1.5, borderTop: '1px solid #f1f5f9' }}><Button fullWidth size="small" sx={{ bgcolor: '#f1f5f9', color: '#475569', fontSize: '0.6rem' }}>Sebelumnya</Button><Button fullWidth size="small" variant="contained" sx={{ fontSize: '0.6rem' }}>Berikutnya</Button></Box>
+          <Box sx={{ display: 'flex', gap: 1, mt: 1.5, pt: 1.5, borderTop: '1px solid #f1f5f9', pointerEvents: 'none' }}><Button fullWidth size="small" disabled sx={{ bgcolor: '#f1f5f9', color: '#475569 !important', fontSize: '0.6rem' }}>Sebelumnya</Button><Button fullWidth size="small" variant="contained" disabled sx={{ bgcolor: `${blue} !important`, color: '#fff !important', fontSize: '0.6rem' }}>Berikutnya</Button></Box>
         </Box>
       </Box>
     </Box>
@@ -665,7 +665,7 @@ function AnalyticsSection() {
 }
 
 function AnalyticsGauge() {
-  return <Box sx={{ p: 2.5, borderRadius: 3, bgcolor: 'rgba(15,23,42,.85)', border: '1px solid #334155' }}><Typography variant="caption" sx={{ color: '#cbd5e1', fontWeight: 900, letterSpacing: '.08em' }}>PERFORMA KOMPETENSI</Typography><Box sx={{ width: 150, height: 150, mx: 'auto', my: 2.5, p: 1.5, borderRadius: '50%', background: 'conic-gradient(#3b82f6 0 82%, #1e293b 82% 100%)' }}><Box sx={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', alignContent: 'center', borderRadius: '50%', bgcolor: '#0f172a' }}><Typography sx={{ fontSize: '2rem', fontWeight: 900 }}>82%</Typography><Typography variant="caption" sx={{ color: '#94a3b8' }}>Overall score</Typography></Box></Box>{[['TWK', '78%', '#3b82f6'], ['TIU', '90%', '#34d399'], ['TKP', '82%', '#fbbf24']].map(([label, value, color]) => <Box key={label} sx={{ display: 'flex', justifyContent: 'space-between', p: 1, mb: 0.75, borderRadius: 1.5, bgcolor: 'rgba(30,41,59,.7)' }}><Typography variant="caption" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: color }} />{label}</Typography><Typography variant="caption" sx={{ color, fontWeight: 900 }}>{value}</Typography></Box>)}</Box>;
+  return <Box sx={{ p: 2.5, borderRadius: 3, bgcolor: 'rgba(15,23,42,.85)', border: '1px solid #334155' }}><Typography variant="caption" sx={{ color: '#cbd5e1', fontWeight: 900, letterSpacing: '.08em' }}>PERFORMA KOMPETENSI</Typography><Box sx={{ width: 150, height: 150, mx: 'auto', my: 2.5, p: 1.5, borderRadius: '50%', background: 'conic-gradient(#3b82f6 0 82%, #1e293b 82% 100%)' }}><Box sx={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', alignContent: 'center', borderRadius: '50%', bgcolor: '#0f172a' }}><Typography sx={{ fontSize: '2rem', fontWeight: 900 }}>82%</Typography><Typography variant="caption" sx={{ color: '#94a3b8' }}>Skor rata-rata</Typography></Box></Box>{[['TWK', '78%', '#3b82f6'], ['TIU', '90%', '#34d399'], ['TKP', '82%', '#fbbf24']].map(([label, value, color]) => <Box key={label} sx={{ display: 'flex', justifyContent: 'space-between', p: 1, mb: 0.75, borderRadius: 1.5, bgcolor: 'rgba(30,41,59,.7)' }}><Typography variant="caption" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: color }} />{label}</Typography><Typography variant="caption" sx={{ color, fontWeight: 900 }}>{value}</Typography></Box>)}</Box>;
 }
 
 function TopicPanel() {
@@ -674,16 +674,16 @@ function TopicPanel() {
 }
 
 function TrendPanel() {
-  return <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}><Box sx={{ p: 2.5, flex: 1, borderRadius: 3, bgcolor: 'rgba(15,23,42,.85)', border: '1px solid #334155' }}><Box sx={{ display: 'flex', justifyContent: 'space-between' }}><Typography variant="caption" sx={{ color: '#cbd5e1', fontWeight: 900, letterSpacing: '.08em' }}>TREND SKOR</Typography><Typography variant="caption" sx={{ color: '#34d399', fontWeight: 900 }}>↗ +32 poin</Typography></Box><Box sx={{ height: 155, mt: 2 }}><svg width="100%" height="100%" viewBox="0 0 320 130" preserveAspectRatio="none"><defs><linearGradient id="landingTrend" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#3b82f6" stopOpacity=".45" /><stop offset="100%" stopColor="#3b82f6" stopOpacity="0" /></linearGradient></defs><path d="M 15 108 Q 70 95 120 75 T 220 48 T 305 16 L 305 115 L 15 115 Z" fill="url(#landingTrend)" /><polyline points="15,108 75,94 130,76 190,61 250,37 305,16" fill="none" stroke="#60a5fa" strokeWidth="3" strokeLinecap="round" /><circle cx="305" cy="16" r="5" fill="#f97316" stroke="#fff" strokeWidth="2" /></svg></Box><Box sx={{ display: 'flex', justifyContent: 'space-between', color: '#64748b', fontSize: '0.65rem' }}><span>OKT</span><span>NOV</span><span>DES</span><span>JAN</span><span>FEB</span><span>MAR</span></Box></Box><Box sx={{ p: 2, borderRadius: 3, bgcolor: 'rgba(127,29,29,.35)', border: '1px solid rgba(244,63,94,.35)' }}><Typography variant="caption" sx={{ color: '#fda4af', fontWeight: 900 }}>⚠ AREA YANG PERLU DITINGKATKAN</Typography><Typography variant="body2" sx={{ mt: 1, color: '#e2e8f0', lineHeight: 1.6 }}>Gunakan data pengerjaan untuk menyusun latihan yang lebih fokus dan konsisten.</Typography></Box></Box>;
+  return <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}><Box sx={{ p: 2.5, flex: 1, borderRadius: 3, bgcolor: 'rgba(15,23,42,.85)', border: '1px solid #334155' }}><Box sx={{ display: 'flex', justifyContent: 'space-between' }}><Typography variant="caption" sx={{ color: '#cbd5e1', fontWeight: 900, letterSpacing: '.08em' }}>TREND SKOR</Typography><Typography variant="caption" sx={{ color: '#34d399', fontWeight: 900 }}>↗ +32 poin</Typography></Box><Box sx={{ height: 155, mt: 2 }}><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 320 130" preserveAspectRatio="none"><defs><linearGradient id="landingTrend" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#3b82f6" stopOpacity=".45" /><stop offset="100%" stopColor="#3b82f6" stopOpacity="0" /></linearGradient></defs><path d="M 15 108 Q 70 95 120 75 T 220 48 T 305 16 L 305 115 L 15 115 Z" fill="url(#landingTrend)" /><polyline points="15,108 75,94 130,76 190,61 250,37 305,16" fill="none" stroke="#60a5fa" strokeWidth="3" strokeLinecap="round" /><circle cx="305" cy="16" r="5" fill="#f97316" stroke="#fff" strokeWidth="2" /></svg></Box><Box sx={{ display: 'flex', justifyContent: 'space-between', color: '#64748b', fontSize: '0.65rem' }}><span>OKT</span><span>NOV</span><span>DES</span><span>JAN</span><span>FEB</span><span>MAR</span></Box></Box><Box sx={{ p: 2, borderRadius: 3, bgcolor: 'rgba(127,29,29,.35)', border: '1px solid rgba(244,63,94,.35)' }}><Typography variant="caption" sx={{ color: '#fda4af', fontWeight: 900 }}>⚠ AREA YANG PERLU DITINGKATKAN</Typography><Typography variant="body2" sx={{ mt: 1, color: '#e2e8f0', lineHeight: 1.6 }}>Gunakan data pengerjaan untuk menyusun latihan yang lebih fokus dan konsisten.</Typography></Box></Box>;
 }
 
 function BusinessSection() {
   const plans = [
-    { label: 'B2C • INDIVIDU', title: 'Paket Mandiri', description: 'Cocok untuk peserta yang ingin berlatih dan memantau progres secara mandiri.', color: '#2563eb', button: 'Mulai dari Tryout' },
-    { label: 'B2B • INSTITUSI', title: 'Paket Edukasi & Bimbel', description: 'Solusi untuk sekolah, bimbingan belajar, dan institusi pendidikan.', color: '#fbbf24', button: 'Konsultasi B2B', highlight: true },
-    { label: 'ENTERPRISE', title: 'Corporate Assessment', description: 'Assessment rekrutmen dan pengukuran kompetensi untuk organisasi.', color: '#059669', button: 'Hubungi Tim Kami' },
+    { label: 'B2C • INDIVIDU', title: 'Paket Mandiri', description: 'Cocok untuk peserta yang ingin berlatih dan memantau progres secara mandiri.', color: '#2563eb', button: 'Lihat Paket Tryout', to: '/packages' },
+    { label: 'B2B • INSTITUSI', title: 'Paket Edukasi & Bimbel', description: 'Solusi untuk sekolah, bimbingan belajar, dan institusi pendidikan.', color: '#fbbf24', button: 'Daftar Akun Institusi', to: '/register', highlight: true },
+    { label: 'ENTERPRISE', title: 'Corporate Assessment', description: 'Assessment rekrutmen dan pengukuran kompetensi untuk organisasi.', color: '#059669', button: 'Mulai Sekarang', to: '/register' },
   ];
-  return <Box id="model-bisnis" component="section" sx={{ py: { xs: 8, md: 12 }, bgcolor: '#f8fafc' }}><Container maxWidth="xl"><SectionHeading eyebrow="SOLUSI & PENAWARAN" title="Model Bisnis yang Fleksibel" description="Mulai dari pengalaman tryout individu hingga kebutuhan assessment berskala institusi dan enterprise." /><Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3,1fr)' }, gap: 2.5 }}>{plans.map((plan) => <Card key={plan.title} sx={{ p: 3.5, borderRadius: 3, color: plan.highlight ? '#fff' : '#0f172a', bgcolor: plan.highlight ? '#0f1f4b' : '#fff', border: plan.highlight ? '2px solid #2563eb' : '1px solid #e2e8f0', boxShadow: plan.highlight ? '0 20px 40px -20px rgba(37,99,235,.55)' : 'none', position: 'relative' }}>{plan.highlight && <Chip label="Paling populer" size="small" sx={{ position: 'absolute', top: -13, left: '50%', transform: 'translateX(-50%)', bgcolor: '#fbbf24', color: '#0f172a', fontWeight: 900 }} />}<Chip label={plan.label} size="small" sx={{ bgcolor: plan.highlight ? '#1d4ed8' : `${plan.color}18`, color: plan.highlight ? '#fff' : plan.color, fontWeight: 900 }} /><Typography sx={{ mt: 2, fontSize: '1.45rem', fontWeight: 900 }}>{plan.title}</Typography><Typography variant="body2" sx={{ mt: 1, color: plan.highlight ? '#cbd5e1' : '#64748b', lineHeight: 1.7, minHeight: 48 }}>{plan.description}</Typography><Divider sx={{ my: 2.5, borderColor: plan.highlight ? '#334155' : '#e2e8f0' }} />{['Tryout dan assessment terstruktur', 'Laporan progres peserta', 'Siap dikembangkan sesuai kebutuhan', 'Pengalaman multi-device'].map((item) => <Typography key={item} variant="body2" sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.25, color: plan.highlight ? '#e2e8f0' : '#475569' }}><CheckCircleOutlinedIcon sx={{ fontSize: 17, color: plan.color }} />{item}</Typography>)}<Button component={Link} to="/exams" fullWidth variant={plan.highlight ? 'contained' : 'outlined'} sx={{ mt: 2, py: 1.25, color: plan.highlight ? '#0f172a' : plan.color, bgcolor: plan.highlight ? '#fbbf24' : 'transparent', borderColor: plan.color, '&:hover': { bgcolor: plan.highlight ? '#fcd34d' : `${plan.color}10` } }}>{plan.button}</Button></Card>)}</Box></Container></Box>;
+  return <Box id="model-bisnis" component="section" sx={{ py: { xs: 8, md: 12 }, bgcolor: '#f8fafc' }}><Container maxWidth="xl"><SectionHeading eyebrow="SOLUSI & PENAWARAN" title="Model Bisnis yang Fleksibel" description="Mulai dari pengalaman tryout individu hingga kebutuhan assessment berskala institusi dan enterprise." /><Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3,1fr)' }, gap: 2.5 }}>{plans.map((plan) => <Card key={plan.title} sx={{ p: 3.5, borderRadius: 3, color: plan.highlight ? '#fff' : '#0f172a', bgcolor: plan.highlight ? '#0f1f4b' : '#fff', border: plan.highlight ? '2px solid #2563eb' : '1px solid #e2e8f0', boxShadow: plan.highlight ? '0 20px 40px -20px rgba(37,99,235,.55)' : 'none', position: 'relative' }}>{plan.highlight && <Chip label="Paling populer" size="small" sx={{ position: 'absolute', top: -13, left: '50%', transform: 'translateX(-50%)', bgcolor: '#fbbf24', color: '#0f172a', fontWeight: 900 }} />}<Chip label={plan.label} size="small" sx={{ bgcolor: plan.highlight ? '#1d4ed8' : `${plan.color}18`, color: plan.highlight ? '#fff' : plan.color, fontWeight: 900 }} /><Typography sx={{ mt: 2, fontSize: '1.45rem', fontWeight: 900 }}>{plan.title}</Typography><Typography variant="body2" sx={{ mt: 1, color: plan.highlight ? '#cbd5e1' : '#64748b', lineHeight: 1.7, minHeight: 48 }}>{plan.description}</Typography><Divider sx={{ my: 2.5, borderColor: plan.highlight ? '#334155' : '#e2e8f0' }} />{['Tryout dan assessment terstruktur', 'Laporan progres peserta', 'Siap dikembangkan sesuai kebutuhan', 'Pengalaman multi-device'].map((item) => <Typography key={item} variant="body2" sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.25, color: plan.highlight ? '#e2e8f0' : '#475569' }}><CheckCircleOutlinedIcon sx={{ fontSize: 17, color: plan.color }} />{item}</Typography>)}<Button component={Link} to={plan.to} fullWidth variant={plan.highlight ? 'contained' : 'outlined'} sx={{ mt: 2, py: 1.25, color: plan.highlight ? '#0f172a' : plan.color, bgcolor: plan.highlight ? '#fbbf24' : 'transparent', borderColor: plan.color, '&:hover': { bgcolor: plan.highlight ? '#fcd34d' : `${plan.color}10` } }}>{plan.button}</Button></Card>)}</Box></Container></Box>;
 }
 
 function AdvantagesSection() {
@@ -691,17 +691,118 @@ function AdvantagesSection() {
 }
 
 function TestimonialsSection() {
-  return <Box id="testimoni" component="section" sx={{ py: { xs: 7, md: 9 }, bgcolor: '#f8fafc', borderTop: '1px solid #e2e8f0' }}><Container maxWidth="xl"><Box sx={{ p: { xs: 3, sm: 5 }, borderRadius: 4, color: '#fff', background: 'linear-gradient(100deg, #1e3a8a, #1e40af, #0f172a)', boxShadow: '0 20px 45px -25px rgba(30,64,175,.6)', display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'minmax(280px, .8fr) minmax(0, 1.2fr)' }, gap: 4, alignItems: 'center' }}><Box sx={{ textAlign: { xs: 'center', lg: 'left' } }}><Typography variant="caption" sx={{ color: '#fcd34d', fontWeight: 900, letterSpacing: '.14em' }}>SOCIAL PROOF</Typography><Typography sx={{ mt: 1, fontSize: '1.5rem', fontWeight: 900 }}>Platform yang dirancang untuk pengalaman belajar lebih baik.</Typography><Box sx={{ display: 'flex', alignItems: 'center', justifyContent: { xs: 'center', lg: 'flex-start' }, gap: 1, mt: 2 }}><Box sx={{ display: 'flex', color: '#fbbf24' }}>{Array.from({ length: 5 }, (_, index) => <StarRoundedIcon key={index} />)}</Box><Typography sx={{ fontWeight: 900 }}>4.8 / 5</Typography></Box><Typography variant="caption" sx={{ display: 'block', mt: 1, color: '#bfdbfe' }}>Contoh area testimonial pengguna GIRAS</Typography></Box><Box sx={{ p: { xs: 2.5, sm: 3.5 }, borderRadius: 3, bgcolor: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.13)' }}><Typography sx={{ fontSize: { xs: '1rem', sm: '1.15rem' }, lineHeight: 1.8, fontStyle: 'italic', color: '#f1f5f9' }}>“Tryout yang terstruktur membuat saya lebih mudah melihat bagian mana yang harus diperbaiki. Alurnya sederhana, tetapi insight yang diberikan terasa membantu.”</Typography><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 2.5 }}><Avatar sx={{ bgcolor: '#fbbf24', color: '#0f172a', fontWeight: 900 }}>AF</Avatar><Box><Typography variant="subtitle2" sx={{ fontWeight: 900 }}>Ahmad F.</Typography><Typography variant="caption" sx={{ color: '#fcd34d' }}>Peserta tryout GIRAS</Typography></Box></Box></Box></Box></Container></Box>;
+  return <Box id="testimoni" component="section" sx={{ py: { xs: 7, md: 9 }, bgcolor: '#f8fafc', borderTop: '1px solid #e2e8f0' }}><Container maxWidth="xl"><Box sx={{ p: { xs: 3, sm: 5 }, borderRadius: 4, color: '#fff', background: 'linear-gradient(100deg, #1e3a8a, #1e40af, #0f172a)', boxShadow: '0 20px 45px -25px rgba(30,64,175,.6)', display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'minmax(280px, .8fr) minmax(0, 1.2fr)' }, gap: 4, alignItems: 'center' }}><Box sx={{ textAlign: { xs: 'center', lg: 'left' } }}><Typography variant="caption" sx={{ color: '#fcd34d', fontWeight: 900, letterSpacing: '.14em' }}>PENGALAMAN PENGGUNA</Typography><Typography sx={{ mt: 1, fontSize: '1.5rem', fontWeight: 900 }}>Platform yang dirancang untuk pengalaman belajar lebih baik.</Typography><Box sx={{ display: 'flex', alignItems: 'center', justifyContent: { xs: 'center', lg: 'flex-start' }, gap: 1, mt: 2 }}><Box sx={{ display: 'flex', color: '#fbbf24' }}>{Array.from({ length: 5 }, (_, index) => <StarRoundedIcon key={index} />)}</Box><Typography sx={{ fontWeight: 900 }}>4.8 / 5</Typography></Box><Typography variant="caption" sx={{ display: 'block', mt: 1, color: '#bfdbfe' }}>Umpan balik peserta simulasi GIRAS</Typography></Box><Box sx={{ p: { xs: 2.5, sm: 3.5 }, borderRadius: 3, bgcolor: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.13)' }}><Typography sx={{ fontSize: { xs: '1rem', sm: '1.15rem' }, lineHeight: 1.8, fontStyle: 'italic', color: '#f1f5f9' }}>“Tryout yang terstruktur membuat saya lebih mudah melihat bagian mana yang harus diperbaiki. Alurnya sederhana, tetapi insight yang diberikan terasa membantu.”</Typography><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 2.5 }}><Avatar sx={{ bgcolor: '#fbbf24', color: '#0f172a', fontWeight: 900 }}>AF</Avatar><Box><Typography variant="subtitle2" sx={{ fontWeight: 900 }}>Ahmad F.</Typography><Typography variant="caption" sx={{ color: '#fcd34d' }}>Peserta tryout GIRAS</Typography></Box></Box></Box></Box></Container></Box>;
 }
 
 function FinalCtaSection() {
-  return <Box component="section" sx={{ py: { xs: 7, md: 9 }, bgcolor: '#fff' }}><Container maxWidth="xl"><Box sx={{ p: { xs: 3, sm: 5 }, borderRadius: 4, color: '#fff', background: 'linear-gradient(135deg, #1d4ed8, #1e3a8a 65%, #0f172a)', display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.5fr) minmax(260px, .7fr)' }, gap: 3, alignItems: 'center', overflow: 'hidden' }}><Box><Chip label="LANGKAH AWAL KESUKSESANMU" size="small" sx={{ bgcolor: 'rgba(251,191,36,.18)', color: '#fcd34d', border: '1px solid rgba(251,191,36,.3)', fontWeight: 900 }} /><Typography sx={{ mt: 1.5, fontSize: { xs: '1.7rem', sm: '2.5rem' }, lineHeight: 1.15, fontWeight: 900 }}>Siap menjadi versi terbaik dirimu?</Typography><Typography sx={{ mt: 1.5, color: '#dbeafe', fontWeight: 600 }}>Mulai latihan terstruktur dan kenali progresmu bersama GIRAS.</Typography><Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4,1fr)' }, gap: 1.5, mt: 3, pt: 2, borderTop: '1px solid rgba(147,197,253,.3)' }}>{[[<TimerOutlinedIcon />, 'Kapan saja'], [<LanguageOutlinedIcon />, 'Di mana saja'], [<TrendingUpOutlinedIcon />, 'Hasil terukur'], [<VerifiedOutlinedIcon />, 'Dibuat untukmu']].map(([icon, label]) => <Box key={String(label)} sx={{ display: 'flex', alignItems: 'center', gap: 0.6, color: '#dbeafe', fontSize: '0.7rem', fontWeight: 700 }}>{icon}{label}</Box>)}</Box></Box><Box sx={{ p: 2.5, borderRadius: 3, textAlign: 'center', bgcolor: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.2)' }}><Typography variant="caption" sx={{ color: '#fcd34d', fontWeight: 900 }}>MULAI HARI INI</Typography><Button component={Link} to="/exams" fullWidth variant="contained" endIcon={<ArrowForwardOutlinedIcon />} sx={{ mt: 1.5, py: 1.5, bgcolor: '#fff', color: '#1d4ed8', '&:hover': { bgcolor: '#fef3c7' } }}>Lihat Daftar Tryout</Button><Typography variant="caption" sx={{ display: 'block', mt: 1.5, color: '#bfdbfe' }}>Tidak perlu instalasi aplikasi</Typography></Box></Box></Container></Box>;
+  return <Box component="section" sx={{ py: { xs: 7, md: 9 }, bgcolor: '#fff' }}><Container maxWidth="xl"><Box sx={{ p: { xs: 3, sm: 5 }, borderRadius: 4, color: '#fff', background: 'linear-gradient(135deg, #1d4ed8, #1e3a8a 65%, #0f172a)', display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.5fr) minmax(260px, .7fr)' }, gap: 3, alignItems: 'center', overflow: 'hidden' }}><Box><Chip label="LANGKAH AWAL KESUKSESANMU" size="small" sx={{ bgcolor: 'rgba(251,191,36,.18)', color: '#fcd34d', border: '1px solid rgba(251,191,36,.3)', fontWeight: 900 }} /><Typography sx={{ mt: 1.5, fontSize: { xs: '1.7rem', sm: '2.5rem' }, lineHeight: 1.15, fontWeight: 900 }}>Siap menjadi versi terbaik dirimu?</Typography><Typography sx={{ mt: 1.5, color: '#dbeafe', fontWeight: 600 }}>Mulai latihan terstruktur dan kenali progresmu bersama GIRAS.</Typography><Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4,1fr)' }, gap: 1.5, mt: 3, pt: 2, borderTop: '1px solid rgba(147,197,253,.3)' }}>{[[<TimerOutlinedIcon />, 'Kapan saja'], [<LanguageOutlinedIcon />, 'Di mana saja'], [<TrendingUpOutlinedIcon />, 'Hasil terukur'], [<VerifiedOutlinedIcon />, 'Dibuat untukmu']].map(([icon, label]) => <Box key={String(label)} sx={{ display: 'flex', alignItems: 'center', gap: 0.6, color: '#dbeafe', fontSize: '0.7rem', fontWeight: 700 }}>{icon}{label}</Box>)}</Box></Box><Box sx={{ p: 2.5, borderRadius: 3, textAlign: 'center', bgcolor: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.2)' }}><Typography variant="caption" sx={{ color: '#fcd34d', fontWeight: 900 }}>MULAI HARI INI</Typography><Button component={Link} to="/packages" fullWidth variant="contained" endIcon={<ArrowForwardOutlinedIcon />} sx={{ mt: 1.5, py: 1.5, bgcolor: '#fff', color: '#1d4ed8', '&:hover': { bgcolor: '#fef3c7' } }}>Lihat Katalog Paket</Button><Typography variant="caption" sx={{ display: 'block', mt: 1.5, color: '#bfdbfe' }}>Tidak perlu instalasi aplikasi</Typography></Box></Box></Container></Box>;
 }
 
 function Footer() {
-  return <Box component="footer" id="kontak" sx={{ pt: 7, pb: 4, bgcolor: '#0f172a', color: '#94a3b8' }}><Container maxWidth="xl"><Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr 1fr 1fr' }, gap: 4, pb: 5 }}><Box><Logo /><Typography variant="body2" sx={{ mt: 2, maxWidth: 360, color: '#94a3b8', lineHeight: 1.8 }}>GIRAS Tryout Center adalah fondasi platform assessment digital untuk membantu proses belajar, latihan, dan pengukuran kompetensi yang lebih terstruktur.</Typography><Typography variant="caption" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 2 }}><LanguageOutlinedIcon sx={{ fontSize: 16, color: '#60a5fa' }} /> Indonesia • Platform assessment digital</Typography></Box><FooterColumn title="Program Ujian" items={['Simulasi CAT', 'PPPK & Kedinasan', 'UTBK / SNBT', 'Tes Akademik']} /><FooterColumn title="Solusi" items={['Paket Individu', 'Sekolah & Bimbel', 'Corporate Assessment', 'Bank Soal']} /><FooterColumn title="Bantuan" items={['Panduan Sistem', 'FAQ', 'Kebijakan Privasi', 'Hubungi Kami']} /></Box><Divider sx={{ borderColor: '#1e293b' }} /><Box sx={{ pt: 3, display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}><Typography variant="caption">© 2026 GIRAS TRYOUT CENTER. Hak Cipta Dilindungi.</Typography><Typography variant="caption" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 16, height: 10, bgcolor: '#dc2626', borderRadius: 0.5 }} />Dirancang dengan dedikasi di Indonesia</Typography></Box></Container></Box>;
+  return (
+    <Box component="footer" id="kontak" sx={{ pt: 7, pb: 4, bgcolor: '#0f172a', color: '#94a3b8' }}>
+      <Container maxWidth="xl">
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr 1fr 1fr' }, gap: 4, pb: 5 }}>
+          <Box>
+            <Logo light />
+            <Typography variant="body2" sx={{ mt: 2, maxWidth: 360, color: '#94a3b8', lineHeight: 1.8 }}>
+              GIRAS Tryout Center adalah platform asesmen digital untuk membantu proses belajar, latihan, dan pengukuran kompetensi secara terstruktur.
+            </Typography>
+            <Typography variant="caption" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 2 }}>
+              <LanguageOutlinedIcon sx={{ fontSize: 16, color: '#60a5fa' }} /> Indonesia • Platform asesmen digital
+            </Typography>
+          </Box>
+          <FooterColumn
+            title="Program Ujian"
+            items={[
+              { label: 'Katalog Paket Tryout', to: '/packages' },
+              { label: 'Kategori Ujian', href: '#kategori' },
+              { label: 'Diagnostik & Analitik', href: '#analytics' },
+              { label: 'Daftar Gratis', to: '/register' },
+            ]}
+          />
+          <FooterColumn
+            title="Solusi"
+            items={[
+              { label: 'Paket Individu (B2C)', to: '/packages' },
+              { label: 'Sekolah & Bimbel (B2B)', href: '#model-bisnis' },
+              { label: 'Corporate & Training', href: '#model-bisnis' },
+              { label: 'Keunggulan Platform', href: '#keunggulan' },
+            ]}
+          />
+          <FooterColumn
+            title="Bantuan & Legal"
+            items={[
+              { label: 'Fitur Utama', href: '#fitur' },
+              { label: 'Masuk Akun', to: '/login' },
+              { label: 'Kebijakan Privasi (UU PDP)', to: '/privacy' },
+              { label: 'Testimoni Peserta', href: '#testimoni' },
+            ]}
+          />
+        </Box>
+        <Divider sx={{ borderColor: '#1e293b' }} />
+        <Box sx={{ pt: 3, display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+          <Typography variant="caption">© 2026 GIRAS TRYOUT CENTER. Hak Cipta Dilindungi.</Typography>
+          <Typography variant="caption" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+            <Box component="span" sx={{ width: 16, height: 10, bgcolor: '#dc2626', borderRadius: 0.5 }} />
+            Dirancang dengan dedikasi di Indonesia
+          </Typography>
+        </Box>
+      </Container>
+    </Box>
+  );
 }
 
-function FooterColumn({ title, items }: { title: string; items: string[] }) {
-  return <Box><Typography variant="subtitle2" sx={{ color: '#fff', fontWeight: 900, mb: 1.5 }}>{title}</Typography>{items.map((item) => <Button key={item} href="#kontak" sx={{ display: 'block', p: 0, mb: 0.8, color: '#94a3b8', fontSize: '0.75rem', textTransform: 'none', textAlign: 'left', '&:hover': { color: '#60a5fa' } }}>{item}</Button>)}</Box>;
+function FooterColumn({
+  title,
+  items,
+}: {
+  title: string;
+  items: Array<{ label: string; to?: string; href?: string }>;
+}) {
+  return (
+    <Box>
+      <Typography variant="subtitle2" sx={{ color: '#fff', fontWeight: 900, mb: 1.5 }}>
+        {title}
+      </Typography>
+      {items.map((item) =>
+        item.to ? (
+          <Button
+            key={item.label}
+            component={Link}
+            to={item.to}
+            sx={{
+              display: 'block',
+              p: 0,
+              mb: 0.8,
+              color: '#94a3b8',
+              fontSize: '0.75rem',
+              textTransform: 'none',
+              textAlign: 'left',
+              '&:hover': { color: '#60a5fa' },
+            }}
+          >
+            {item.label}
+          </Button>
+        ) : (
+          <Button
+            key={item.label}
+            href={item.href ?? '#beranda'}
+            sx={{
+              display: 'block',
+              p: 0,
+              mb: 0.8,
+              color: '#94a3b8',
+              fontSize: '0.75rem',
+              textTransform: 'none',
+              textAlign: 'left',
+              '&:hover': { color: '#60a5fa' },
+            }}
+          >
+            {item.label}
+          </Button>
+        ),
+      )}
+    </Box>
+  );
 }

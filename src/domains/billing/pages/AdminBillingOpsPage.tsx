@@ -388,30 +388,32 @@ export default function AdminBillingOpsPage() {
                       <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 1.5 }}>
                         Tryout Terpopuler
                       </Typography>
-                      <Table size="small">
-                        <TableHead>
-                          <TableRow>
-                            <TableCell sx={{ fontWeight: 800 }}>Ujian</TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 800 }}>
-                              Attempt
-                            </TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 800 }}>
-                              Rata-rata
-                            </TableCell>
-                          </TableRow>
-                        </TableHead>
-                        <TableBody>
-                          {analytics.assessments.top_exams.map((row) => (
-                            <TableRow key={row.exam_id}>
-                              <TableCell>{row.title}</TableCell>
-                              <TableCell align="right">{row.attempt_count}</TableCell>
-                              <TableCell align="right">
-                                {row.avg_percentage !== null ? `${row.avg_percentage}%` : '-'}
+                      <Box sx={{ overflowX: 'auto' }}>
+                        <Table size="small" sx={{ minWidth: 360 }}>
+                          <TableHead>
+                            <TableRow>
+                              <TableCell sx={{ fontWeight: 800 }}>Ujian</TableCell>
+                              <TableCell align="right" sx={{ fontWeight: 800 }}>
+                                Attempt
+                              </TableCell>
+                              <TableCell align="right" sx={{ fontWeight: 800 }}>
+                                Rata-rata
                               </TableCell>
                             </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
+                          </TableHead>
+                          <TableBody>
+                            {analytics.assessments.top_exams.map((row) => (
+                              <TableRow key={row.exam_id}>
+                                <TableCell>{row.title}</TableCell>
+                                <TableCell align="right">{row.attempt_count}</TableCell>
+                                <TableCell align="right">
+                                  {row.avg_percentage !== null ? `${row.avg_percentage}%` : '-'}
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </Box>
                     </CardContent>
                   </Card>
                 </Grid>
@@ -445,6 +447,14 @@ export default function AdminBillingOpsPage() {
           {packagesQuery.isLoading ? (
             <Box sx={{ p: 3 }}>
               <LoadingState message="Memuat paket tryout..." />
+            </Box>
+          ) : packagesQuery.isError ? (
+            <Box sx={{ p: 2.5 }}>
+              <Alert severity="error">Gagal memuat daftar paket tryout.</Alert>
+            </Box>
+          ) : packageRows.length === 0 ? (
+            <Box sx={{ p: 2.5 }}>
+              <Alert severity="info">Belum ada paket tryout sesuai filter pencarian.</Alert>
             </Box>
           ) : (
             <>
@@ -550,6 +560,14 @@ export default function AdminBillingOpsPage() {
           {vouchersQuery.isLoading ? (
             <Box sx={{ p: 3 }}>
               <LoadingState message="Memuat daftar voucher..." />
+            </Box>
+          ) : vouchersQuery.isError ? (
+            <Box sx={{ p: 2.5 }}>
+              <Alert severity="error">Gagal memuat daftar voucher &amp; kode akses.</Alert>
+            </Box>
+          ) : voucherRows.length === 0 ? (
+            <Box sx={{ p: 2.5 }}>
+              <Alert severity="info">Belum ada voucher atau kode akses sesuai filter.</Alert>
             </Box>
           ) : (
             <>

@@ -126,14 +126,22 @@ export default function AttemptHistoryPage() {
                             <Chip size="small" label={row.category_code} variant="outlined" />
                           )}
                           <Typography variant="caption" color="text.secondary">
-                            Attempt #{row.id} • {new Date(row.started_at).toLocaleString('id-ID')}
+                            Sesi #{row.id} • {new Date(row.started_at).toLocaleString('id-ID')}
                           </Typography>
                         </Stack>
                       </TableCell>
                       <TableCell>
                         <Chip
                           size="small"
-                          label={row.status}
+                          label={
+                            row.status === 'SUBMITTED'
+                              ? 'Selesai'
+                              : row.status === 'EXPIRED'
+                                ? 'Waktu Habis'
+                                : row.status === 'IN_PROGRESS'
+                                  ? 'Sedang Berlangsung'
+                                  : row.status
+                          }
                           color={
                             row.status === 'SUBMITTED'
                               ? 'success'

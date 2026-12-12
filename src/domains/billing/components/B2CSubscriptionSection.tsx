@@ -15,7 +15,10 @@ import CardMembershipOutlinedIcon from '@mui/icons-material/CardMembershipOutlin
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { getApiErrorMessage } from '@/core/api/apiError';
+import { useAuthStore, userHasAnyRole } from '@/core/auth/authStore';
+import { PARTICIPANT_ROLES } from '@/core/auth/auth.types';
 
 import {
   cancelB2CSubscription,
@@ -28,7 +31,10 @@ import { formatRupiah } from '../types/billing.types';
 
 export default function B2CSubscriptionSection() {
   const queryClient = useQueryClient();
+  const user = useAuthStore((state) => state.user);
+  const canSubscribeB2C = userHasAnyRole(user, PARTICIPANT_ROLES);
   const [transferRefs, setTransferRefs] = useState<Record<string, string>>({});
+  const [cancelInvoice, setCancelInvoice] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ severity: 'success' | 'error'; text: string } | null>(
     null,
   );
@@ -36,11 +42,13 @@ export default function B2CSubscriptionSection() {
   const plansQuery = useQuery({
     queryKey: ['billing-b2c-plans'],
     queryFn: listB2CPlans,
+    enabled: canSubscribeB2C,
   });
 
   const subsQuery = useQuery({
     queryKey: ['billing-my-subscriptions'],
     queryFn: () => listMySubscriptions({ page_size: 20 }),
+    enabled: canSubscribeB2C,
   });
 
   const checkoutMutation = useMutation({
@@ -97,6 +105,10 @@ export default function B2CSubscriptionSection() {
       });
     },
   });
+
+  if (!canSubscribeB2C) {
+    return null;
+  }
 
   const plans = plansQuery.data ?? [];
   const subs = subsQuery.data?.results ?? [];
@@ -201,7 +213,7 @@ export default function B2CSubscriptionSection() {
                         size="small"
                         color="error"
                         disabled={cancelMutation.isPending}
-                        onClick={() => cancelMutation.mutate(sub.invoice_number)}
+                        onClick={() => setCancelInvoice(sub.invoice_number)}
                       >
                         Batal
                       </Button>
@@ -268,6 +280,22 @@ export default function B2CSubscriptionSection() {
           ))}
         </Box>
       )}
+
+      <ConfirmDialog
+        open={Boolean(cancelInvoice)}
+        title="Batalkan Tagihan Langganan?"
+        description={`Tagihan langganan ${cancelInvoice ?? ''} akan dibatalkan.`}
+        confirmLabel="Ya, Batalkan"
+        loading={cancelMutation.isPending}
+        onClose={() => setCancelInvoice(null)}
+        onConfirm={() => {
+          if (cancelInvoice) {
+            cancelMutation.mutate(cancelInvoice, {
+              onSettled: () => setCancelInvoice(null),
+            });
+          }
+        }}
+      />
     </Paper>
   );
 }

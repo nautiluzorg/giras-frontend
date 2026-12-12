@@ -37,7 +37,8 @@ import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
 import { usePageMeta } from '@/components/ui/usePageMeta';
 import { getApiErrorMessage } from '@/core/api/apiError';
-import { useAuthStore } from '@/core/auth/authStore';
+import { useAuthStore, userHasAnyRole } from '@/core/auth/authStore';
+import { AUTHOR_ROLES, PARTICIPANT_ROLES } from '@/core/auth/auth.types';
 import { getParticipantDashboardSummary } from '@/domains/assessment/attempt/api/attemptApi';
 import type { ParticipantDashboardSummary } from '@/domains/assessment/attempt/types/attempt.types';
 
@@ -62,10 +63,45 @@ export default function DashboardPage() {
     description: 'Pantau skor tryout, tren perkembangan, diagnostik sub-topik, dan jadwal ujian GIRAS secara real-time.',
   });
 
+  const user = useAuthStore((state) => state.user);
+  const canViewParticipantDashboard = userHasAnyRole(user, PARTICIPANT_ROLES);
+  const isAuthorOrAdmin = userHasAnyRole(user, AUTHOR_ROLES);
+
   const dashboardQuery = useQuery({
     queryKey: ['participant-dashboard-summary'],
     queryFn: getParticipantDashboardSummary,
+    enabled: canViewParticipantDashboard,
   });
+
+  if (!canViewParticipantDashboard) {
+    return (
+      <Paper elevation={0} sx={{ p: { xs: 3, md: 4 }, borderRadius: 4, border: '1px solid #e2e8f0' }}>
+        <Typography variant="h5" sx={{ fontWeight: 900, color: '#0b1c30' }}>
+          Selamat Datang di Workspace Staf GIRAS
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1, maxWidth: 640 }}>
+          Akun Anda berperan sebagai <strong>{user?.roles.join(', ') || 'Staf'}</strong>. Gunakan
+          pintasan di bawah ini untuk mengelola bank soal, review, atau paket ujian.
+        </Typography>
+        <Stack direction="row" sx={{ gap: 1.5, mt: 3, flexWrap: 'wrap' }}>
+          <Button component={Link} to="/staff/questions" variant="contained">
+            Bank Soal &amp; Review
+          </Button>
+          {isAuthorOrAdmin && (
+            <Button component={Link} to="/staff/ai-generation" variant="outlined">
+              Generator Soal AI
+            </Button>
+          )}
+          <Button component={Link} to="/staff/exams" variant="outlined">
+            Manajemen Ujian &amp; CTT
+          </Button>
+          <Button component={Link} to="/profile" variant="text">
+            Pengaturan Profil
+          </Button>
+        </Stack>
+      </Paper>
+    );
+  }
 
   if (dashboardQuery.isLoading) {
     return <LoadingState message="Memuat ringkasan performa tryout Anda..." />;

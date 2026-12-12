@@ -280,10 +280,10 @@ export interface AssessmentInvitationRecord {
 }
 
 export interface CreateInvitationPayload {
-  stage: number;
+  stage_id: number;
   application_ids: number[];
-  exam?: number | null;
-  exam_session?: number | null;
+  exam_id?: number | null;
+  exam_session_id?: number | null;
   expires_in_hours?: number;
   max_uses?: number;
   notes?: string;

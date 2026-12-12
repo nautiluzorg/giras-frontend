@@ -36,6 +36,20 @@ export async function updateMyProfile(payload: UpdateMyProfilePayload): Promise<
   return response.data;
 }
 
+export async function uploadMyAvatar(file: File): Promise<UserProfile> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await api.post<UserProfile>('/auth/me/avatar/', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data;
+}
+
+export async function deleteMyAvatar(): Promise<UserProfile> {
+  const response = await api.delete<UserProfile>('/auth/me/avatar/');
+  return response.data;
+}
+
 export async function verifyEmail(uid: string, token: string): Promise<{ detail: string; user: UserProfile }> {
   const response = await api.post<{ detail: string; user: UserProfile }>('/auth/verify-email/', {
     uid,

@@ -1,3 +1,5 @@
+import { useState, type FormEvent } from 'react';
+
 import {
   AppBar,
   Avatar,
@@ -37,7 +39,15 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
   const clearOrgContext = useOrgContextStore((state) => state.clearOrgContext);
 
   const displayName = user?.profile?.full_name?.trim() || user?.username || 'Pengguna GIRAS';
-  const roleLabel = user?.roles?.length ? user.roles.join(' • ') : 'Terautentikasi';
+  const ROLE_LABELS: Record<string, string> = {
+    Participant: 'Peserta',
+    Author: 'Penulis Soal',
+    Reviewer: 'Penelaah',
+    Admin: 'Admin',
+  };
+  const roleLabel = user?.roles?.length
+    ? user.roles.map((r) => ROLE_LABELS[r] ?? r).join(' • ')
+    : 'Terautentikasi';
   const initials = displayName
     .split(/\s+/)
     .filter(Boolean)
@@ -45,6 +55,18 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
     .map((part) => part[0])
     .join('')
     .toUpperCase();
+
+  const [headerSearch, setHeaderSearch] = useState('');
+
+  const handleHeaderSearchSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = headerSearch.trim();
+    if (trimmed) {
+      navigate(`/exams?search=${encodeURIComponent(trimmed)}`);
+    } else {
+      navigate('/exams');
+    }
+  };
 
   const handleLogout = async () => {
     await logoutSession(refreshToken);
@@ -70,33 +92,41 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
       <Toolbar sx={{ minHeight: '64px !important', px: { xs: 2, md: 4 }, gap: 2 }}>
         <IconButton
           onClick={onOpenMenu}
+          aria-label="Buka menu navigasi"
           sx={{ display: { xs: 'inline-flex', md: 'none' }, color: '#434655' }}
         >
           <MenuOutlinedIcon />
         </IconButton>
 
-        <TextField
-          size="small"
-          placeholder="Cari materi, kode paket, pembahasan soal..."
-          sx={{
-            width: { xs: '100%', sm: 360 },
-            '& .MuiOutlinedInput-root': {
-              border: 0,
-              bgcolor: '#eff4ff',
-              borderRadius: 3,
-              '& fieldset': { border: 0 },
-            },
-          }}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchOutlinedIcon sx={{ color: '#434655' }} />
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
+        <Box component="form" onSubmit={handleHeaderSearchSubmit} sx={{ width: { xs: '100%', sm: 360 } }}>
+          <TextField
+            fullWidth
+            size="small"
+            value={headerSearch}
+            onChange={(event) => setHeaderSearch(event.target.value)}
+            placeholder="Cari judul tryout atau ujian..."
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                border: 0,
+                bgcolor: '#eff4ff',
+                borderRadius: 3,
+                '& fieldset': { border: 0 },
+              },
+            }}
+            slotProps={{
+              htmlInput: {
+                'aria-label': 'Cari judul tryout atau ujian',
+              },
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchOutlinedIcon sx={{ color: '#434655' }} />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+        </Box>
 
         <Box sx={{ flex: 1 }} />
         <Box
@@ -151,7 +181,7 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
                 lineHeight: 1.1,
               }}
             >
-              Sesi JWT
+              Status Akun
             </Typography>
             <Typography sx={{ color: '#753000', fontSize: 12, fontWeight: 800, lineHeight: 1.2 }}>
               Aktif
@@ -188,7 +218,11 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
                 {roleLabel}
               </Typography>
             </Box>
-            <Avatar sx={{ width: 32, height: 32, bgcolor: '#1d4ed8', fontSize: 12, fontWeight: 800 }}>
+            <Avatar
+              src={user?.profile?.avatar_url || undefined}
+              alt={displayName}
+              sx={{ width: 32, height: 32, bgcolor: '#1d4ed8', fontSize: 12, fontWeight: 800 }}
+            >
               {initials}
             </Avatar>
           </Box>

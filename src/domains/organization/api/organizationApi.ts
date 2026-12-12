@@ -515,14 +515,14 @@ export async function reviewOrgQuestion(
   orgId: number,
   versionId: number,
   payload: {
-    decision: 'APPROVED' | 'NEEDS_REVISION' | 'REJECTED';
+    decision: 'APPROVED' | 'REVISION_REQUIRED' | 'REJECTED' | 'COMMENTED';
     comments?: string;
-    content_accuracy?: number;
-    answer_key_accuracy?: number;
-    academic_relevance?: number;
-    language_clarity?: number;
+    content_accuracy_score?: number;
+    answer_key_accuracy_score?: number;
+    academic_relevance_score?: number;
+    language_clarity_score?: number;
     ambiguity_score?: number;
-    difficulty_alignment?: number;
+    difficulty_appropriateness_score?: number;
     reference_verified?: boolean;
   },
 ): Promise<{ version: OrgQuestionVersionDetail }> {

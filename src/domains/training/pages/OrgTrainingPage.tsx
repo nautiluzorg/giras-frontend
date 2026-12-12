@@ -657,6 +657,8 @@ function OrgTrainingWorkspace({ org }: { org: OrganizationRecord }) {
 
                 {modulesQuery.isLoading ? (
                   <LoadingState message="Memuat daftar modul..." />
+                ) : modulesQuery.isError ? (
+                  <Alert severity="error">Gagal memuat daftar modul pelatihan.</Alert>
                 ) : (modulesQuery.data?.length ?? 0) === 0 ? (
                   <Alert severity="info">
                     Belum ada modul pelatihan. Tambahkan kuis modul CBT maupun evaluasi praktik
@@ -702,6 +704,7 @@ function OrgTrainingWorkspace({ org }: { org: OrganizationRecord }) {
                               <IconButton
                                 size="small"
                                 color="error"
+                                aria-label={`Hapus modul ${mod.title}`}
                                 onClick={() => handleDeleteModule(mod.id)}
                               >
                                 <DeleteOutlineOutlinedIcon fontSize="small" />
@@ -769,6 +772,8 @@ function OrgTrainingWorkspace({ org }: { org: OrganizationRecord }) {
 
                 {enrollmentsQuery.isLoading ? (
                   <LoadingState message="Memuat peserta terdaftar..." />
+                ) : enrollmentsQuery.isError ? (
+                  <Alert severity="error">Gagal memuat daftar peserta terdaftar.</Alert>
                 ) : (enrollmentsQuery.data?.results.length ?? 0) === 0 ? (
                   <Alert severity="info">
                     Belum ada peserta terdaftar pada program ini. Klik{' '}

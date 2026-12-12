@@ -38,6 +38,8 @@ import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
 import PageHeader from '@/components/ui/PageHeader';
 import { getApiErrorMessage } from '@/core/api/apiError';
+import { useAuthStore, userHasAnyRole } from '@/core/auth/authStore';
+import { ADMIN_ROLES } from '@/core/auth/auth.types';
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue';
 
 import {
@@ -46,8 +48,11 @@ import {
   getOrgSessionMonitor,
   listOrgClasses,
 } from '../api/organizationApi';
+import { useOrganizationDetail } from '../hooks/useOrganizations';
 import { useOrgContextStore } from '../stores/orgContextStore';
 import {
+  hasOrgRole,
+  ORG_STAFF_ROLES,
   PROCTOR_MONITOR_STATUS_OPTIONS,
   type ProctorMonitorStatus,
   type SessionMonitorParticipant,
@@ -66,6 +71,10 @@ export default function OrgProctorMonitorPage() {
   const validOrgId = Number.isInteger(orgId) && orgId > 0 ? orgId : null;
   const validSessionId = Number.isInteger(sessionId) && sessionId > 0 ? sessionId : null;
   const setActiveOrgId = useOrgContextStore((state) => state.setActiveOrgId);
+  const user = useAuthStore((state) => state.user);
+  const isPlatformAdmin = userHasAnyRole(user, ADMIN_ROLES);
+  const orgQuery = useOrganizationDetail(validOrgId);
+  const isStaff = hasOrgRole(orgQuery.data?.my_role ?? null, ORG_STAFF_ROLES, isPlatformAdmin);
 
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [classFilter, setClassFilter] = useState('');
@@ -95,7 +104,7 @@ export default function OrgProctorMonitorPage() {
   const classesQuery = useQuery({
     queryKey: ['org-classes-options', validOrgId],
     queryFn: () => listOrgClasses(validOrgId as number, { page: 1, page_size: 100 }),
-    enabled: Boolean(validOrgId),
+    enabled: Boolean(validOrgId) && isStaff,
     staleTime: 60_000,
   });
 
@@ -114,8 +123,8 @@ export default function OrgProctorMonitorPage() {
         monitor_status: statusFilter || undefined,
         search: debouncedSearch || undefined,
       }),
-    enabled: Boolean(validOrgId && validSessionId),
-    refetchInterval: autoRefresh ? 10_000 : false,
+    enabled: Boolean(validOrgId && validSessionId) && isStaff,
+    refetchInterval: autoRefresh && isStaff ? 10_000 : false,
   });
 
   const extendMutation = useMutation({
@@ -177,8 +186,27 @@ export default function OrgProctorMonitorPage() {
     );
   }
 
-  if (monitorQuery.isLoading) {
-    return <LoadingState message="Menghubungkan ke Live Proctor Console..." />;
+  if (orgQuery.isLoading || (isStaff && monitorQuery.isLoading)) {
+    return <LoadingState message="Menghubungkan ke Konsol Pengawas Ujian..." />;
+  }
+
+  if (orgQuery.isError) {
+    return (
+      <ErrorState
+        message={
+          getApiErrorMessage(orgQuery.error, 'Gagal memuat informasi organisasi.') ??
+          'Gagal memuat organisasi.'
+        }
+      />
+    );
+  }
+
+  if (!isStaff) {
+    return (
+      <Alert severity="warning" sx={{ borderRadius: 3 }}>
+        Akses dibatasi. Halaman pengawasan sesi hanya tersedia untuk staf atau pengawas institusi.
+      </Alert>
+    );
   }
 
   if (monitorQuery.isError || !monitorQuery.data) {

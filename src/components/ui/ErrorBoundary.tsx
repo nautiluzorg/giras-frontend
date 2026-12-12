@@ -6,23 +6,36 @@ import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
+  inline?: boolean;
 }
 
 interface ErrorBoundaryState {
   hasError: boolean;
   errorMessage: string;
+  isChunkError: boolean;
+}
+
+function detectChunkLoadError(message: string): boolean {
+  return (
+    message.includes('Failed to fetch dynamically imported module') ||
+    message.includes('Importing a module script failed') ||
+    message.includes('ChunkLoadError')
+  );
 }
 
 export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = {
     hasError: false,
     errorMessage: '',
+    isChunkError: false,
   };
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    const message = error?.message || 'Kesalahan tampilan tidak terduga.';
     return {
       hasError: true,
-      errorMessage: error?.message || 'Kesalahan tampilan tidak terduga.',
+      errorMessage: message,
+      isChunkError: detectChunkLoadError(message),
     };
   }
 
@@ -37,7 +50,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
   };
 
   handleGoHome = () => {
-    this.setState({ hasError: false, errorMessage: '' });
+    this.setState({ hasError: false, errorMessage: '', isChunkError: false });
     window.location.assign('/app');
   };
 
@@ -49,10 +62,10 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
     return (
       <Box
         sx={{
-          minHeight: '100vh',
+          minHeight: this.props.inline ? 360 : '100vh',
           display: 'grid',
           placeItems: 'center',
-          bgcolor: '#f8fafc',
+          bgcolor: this.props.inline ? 'transparent' : '#f8fafc',
           p: 3,
         }}
       >
@@ -83,13 +96,16 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
             <WarningAmberOutlinedIcon fontSize="large" />
           </Box>
           <Typography variant="h5" sx={{ fontWeight: 900, color: '#0f172a' }}>
-            Terjadi Gangguan Tampilan Sementara
+            {this.state.isChunkError
+              ? 'Pembaruan Aplikasi Tersedia'
+              : 'Terjadi Gangguan Tampilan Sementara'}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25, lineHeight: 1.7 }}>
-            Jangan khawatir — jawaban ujian dan progres akun Anda tetap tersimpan aman. Silakan
-            muat ulang halaman untuk melanjutkan.
+            {this.state.isChunkError
+              ? 'Versi baru aplikasi GIRAS baru saja diterapkan. Muat ulang halaman untuk melanjutkan dengan lancar.'
+              : 'Jangan khawatir — jawaban ujian dan progres akun Anda tetap tersimpan aman. Silakan muat ulang halaman untuk melanjutkan.'}
           </Typography>
-          {this.state.errorMessage && (
+          {import.meta.env.DEV && this.state.errorMessage && (
             <Typography
               variant="caption"
               sx={{

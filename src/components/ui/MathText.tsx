@@ -1,8 +1,27 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 
 import { Box, type SxProps, type Theme } from '@mui/material';
-import katex from 'katex';
-import 'katex/dist/katex.min.css';
+
+type KatexApi = typeof import('katex').default;
+
+let cachedKatex: KatexApi | null = null;
+let katexLoaderPromise: Promise<KatexApi> | null = null;
+
+function loadKatex(): Promise<KatexApi> {
+  if (cachedKatex) {
+    return Promise.resolve(cachedKatex);
+  }
+  if (!katexLoaderPromise) {
+    katexLoaderPromise = Promise.all([
+      import('katex'),
+      import('katex/dist/katex.min.css'),
+    ]).then(([mod]) => {
+      cachedKatex = mod.default;
+      return cachedKatex;
+    });
+  }
+  return katexLoaderPromise;
+}
 
 interface MathSegment {
   type: 'text' | 'inline' | 'block';
@@ -45,7 +64,7 @@ function tokenizeMathText(input: string): MathSegment[] {
   return segments;
 }
 
-function renderLatex(expression: string, displayMode: boolean): string {
+function renderLatex(katex: KatexApi, expression: string, displayMode: boolean): string {
   try {
     return katex.renderToString(expression, {
       displayMode,
@@ -66,11 +85,25 @@ interface MathTextProps {
 
 /**
  * Renders plain text with inline ($...$, \(...\)) and display ($$...$$, \[...\])
- * LaTeX mathematical expressions via KaTeX. Safe for mixed Indonesian exam items
- * (TIU numerik, UTBK Penalaran Matematika, Fisika/Kimia/Biologi SMA).
+ * LaTeX mathematical expressions via lazy-loaded KaTeX (0 kB cost on plain-text items).
  */
 export default function MathText({ text, component = 'div', sx }: MathTextProps) {
   const segments = useMemo(() => tokenizeMathText(text), [text]);
+  const hasMath = useMemo(() => segments.some((s) => s.type !== 'text'), [segments]);
+  const [katexApi, setKatexApi] = useState<KatexApi | null>(() => cachedKatex);
+
+  useEffect(() => {
+    if (!hasMath || katexApi) return;
+    let cancelled = false;
+    void loadKatex().then((loaded) => {
+      if (!cancelled) {
+        setKatexApi(() => loaded);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasMath, katexApi]);
 
   return (
     <Box
@@ -98,7 +131,19 @@ export default function MathText({ text, component = 'div', sx }: MathTextProps)
         }
 
         const isBlock = segment.type === 'block';
-        const html = renderLatex(segment.content, isBlock);
+        if (!katexApi) {
+          return (
+            <Box
+              key={index}
+              component={isBlock ? 'div' : 'span'}
+              sx={{ display: isBlock ? 'block' : 'inline', fontFamily: 'monospace' }}
+            >
+              {segment.content}
+            </Box>
+          );
+        }
+
+        const html = renderLatex(katexApi, segment.content, isBlock);
 
         return (
           <Box

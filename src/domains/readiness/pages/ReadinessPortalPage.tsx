@@ -21,6 +21,7 @@ import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import FitnessCenterOutlinedIcon from '@mui/icons-material/FitnessCenterOutlined';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
 import PageHeader from '@/components/ui/PageHeader';
@@ -37,6 +38,7 @@ import type { ReadinessMetricSummary } from '../types/readiness.types';
 export default function ReadinessPortalPage() {
   const queryClient = useQueryClient();
   const [selectedTrackId, setSelectedTrackId] = useState<number | null>(null);
+  const [deleteEntryId, setDeleteEntryId] = useState<number | null>(null);
   const [numericInputs, setNumericInputs] = useState<Record<number, string>>({});
   const [periodInputs, setPeriodInputs] = useState<Record<number, string>>({});
   const [noteInputs, setNoteInputs] = useState<Record<number, string>>({});
@@ -184,6 +186,10 @@ export default function ReadinessPortalPage() {
 
           {summaryQuery.isLoading ? (
             <LoadingState message="Memuat ringkasan progres..." />
+          ) : summaryQuery.isError ? (
+            <Alert severity="error" sx={{ borderRadius: 2 }}>
+              Gagal memuat ringkasan progres tracker ini. Silakan muat ulang halaman.
+            </Alert>
           ) : summary ? (
             <Stack spacing={2.5}>
               <Alert severity="warning" variant="outlined" sx={{ borderRadius: 2 }}>
@@ -251,7 +257,19 @@ export default function ReadinessPortalPage() {
                           <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
                             {metric.name}
                           </Typography>
-                          <Chip size="small" variant="outlined" label={metric.metric_type} />
+                          <Chip
+                            size="small"
+                            variant="outlined"
+                            label={
+                              (
+                                {
+                                  NUMERIC: 'Angka / Target',
+                                  CHECKLIST: 'Daftar Periksa',
+                                  GRADE_AVG: 'Rata-rata Nilai',
+                                } as Record<string, string>
+                              )[metric.metric_type] ?? metric.metric_type
+                            }
+                          />
                           {metric.target_value && (
                             <Chip
                               size="small"
@@ -394,7 +412,7 @@ export default function ReadinessPortalPage() {
                             <IconButton
                               size="small"
                               aria-label="Hapus catatan"
-                              onClick={() => deleteEntryMutation.mutate(h.id)}
+                              onClick={() => setDeleteEntryId(h.id)}
                             >
                               <DeleteOutlinedIcon sx={{ fontSize: 14 }} />
                             </IconButton>
@@ -409,6 +427,22 @@ export default function ReadinessPortalPage() {
           ) : null}
         </>
       )}
+
+      <ConfirmDialog
+        open={deleteEntryId !== null}
+        title="Hapus Catatan Progres?"
+        description="Catatan progres yang dihapus tidak dapat dikembalikan."
+        confirmLabel="Hapus"
+        loading={deleteEntryMutation.isPending}
+        onClose={() => setDeleteEntryId(null)}
+        onConfirm={() => {
+          if (deleteEntryId !== null) {
+            deleteEntryMutation.mutate(deleteEntryId, {
+              onSettled: () => setDeleteEntryId(null),
+            });
+          }
+        }}
+      />
     </Box>
   );
 }

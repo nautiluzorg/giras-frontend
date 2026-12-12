@@ -515,6 +515,8 @@ export default function QuestionReviewPage() {
           <Box sx={{ p: 2, maxHeight: 620, overflowY: 'auto' }}>
             {versionsQuery.isLoading ? (
               <LoadingState message="Memuat daftar versi soal..." />
+            ) : versionsQuery.isError ? (
+              <Alert severity="error">Gagal memuat daftar versi soal. Coba muat ulang halaman.</Alert>
             ) : !versionItems.length ? (
               <Alert severity="info">Belum ada versi soal sesuai filter.</Alert>
             ) : (
@@ -579,8 +581,12 @@ export default function QuestionReviewPage() {
         <Card sx={{ p: 3, borderRadius: 3 }}>
           {!selectedVersionId ? (
             <Alert severity="info">Pilih salah satu versi soal di sebelah kiri untuk melihat detail &amp; aksi workflow.</Alert>
-          ) : detailQuery.isLoading || !detail ? (
+          ) : detailQuery.isLoading ? (
             <LoadingState message="Memuat detail versi soal..." />
+          ) : detailQuery.isError || !detail ? (
+            <Alert severity="error">
+              Gagal memuat detail versi soal. Silakan pilih soal lain atau muat ulang.
+            </Alert>
           ) : (
             <Stack spacing={2.5}>
               <Stack

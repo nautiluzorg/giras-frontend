@@ -4,6 +4,7 @@ import { Link as RouterLink, Outlet, useLocation } from 'react-router-dom';
 import { Alert, Box, Button } from '@mui/material';
 import LockResetOutlinedIcon from '@mui/icons-material/LockResetOutlined';
 
+import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import { useAuthStore } from '@/core/auth/authStore';
 
 import AppHeader from './AppHeader';
@@ -56,7 +57,9 @@ export default function AppLayout() {
               <strong>Pengaturan Profil &rarr; Ubah Password</strong>.
             </Alert>
           )}
-          <Outlet />
+          <ErrorBoundary key={location.pathname} inline>
+            <Outlet />
+          </ErrorBoundary>
         </Box>
       </Box>
     </Box>

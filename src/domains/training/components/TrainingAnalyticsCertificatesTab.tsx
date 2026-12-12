@@ -475,6 +475,8 @@ export default function TrainingAnalyticsCertificatesTab({
 
           {certsQuery.isLoading ? (
             <LoadingState message="Memuat daftar sertifikat internal..." />
+          ) : certsQuery.isError ? (
+            <Alert severity="error">Gagal memuat daftar sertifikat internal program ini.</Alert>
           ) : (certsQuery.data?.results.length ?? 0) === 0 ? (
             <Alert severity="info">
               Belum ada sertifikat internal yang diterbitkan untuk program ini.

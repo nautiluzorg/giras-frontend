@@ -3,7 +3,6 @@ import {
   Chip,
   Divider,
   Drawer,
-  LinearProgress,
   List,
   ListItemButton,
   ListItemIcon,
@@ -325,51 +324,29 @@ function SidebarContent({ onMobileClose }: { onMobileClose: () => void }) {
         )}
       </Box>
 
-      <Box sx={{ px: 2, pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Box sx={{ p: 1.75, borderRadius: 3, bgcolor: '#1d4ed8', color: '#fff' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-            <Typography
-              sx={{
-                color: '#cad3ff',
-                fontSize: 10,
-                fontWeight: 700,
-                letterSpacing: '.06em',
-                textTransform: 'uppercase',
-              }}
-            >
-              Status Backend
-            </Typography>
-            <FactCheckOutlinedIcon sx={{ fontSize: 18, color: '#cad3ff' }} />
-          </Box>
-          <LinearProgress
-            variant="determinate"
-            value={100}
-            sx={{
-              mt: 1,
-              height: 6,
-              borderRadius: 99,
-              bgcolor: 'rgba(255,255,255,.25)',
-              '& .MuiLinearProgress-bar': { bgcolor: '#fff', borderRadius: 99 },
-            }}
-          />
-          <Typography sx={{ mt: 1, color: '#cad3ff', fontSize: 12 }}>
-            Snapshot Engine &amp; JWT RBAC terhubung
-          </Typography>
-        </Box>
+      <Box sx={{ px: 2, pt: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Box
+          component={NavLink}
+          to="/privacy"
+          onClick={onMobileClose}
           sx={{
-            px: 1,
+            px: 1.25,
+            py: 1,
+            borderRadius: 2,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             color: '#434655',
+            textDecoration: 'none',
+            transition: 'background-color 150ms ease',
+            '&:hover': { bgcolor: '#eff4ff', color: '#1d4ed8' },
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
             <HelpOutlineOutlinedIcon sx={{ fontSize: 18, color: '#2563eb' }} />
-            <Typography sx={{ fontSize: 12 }}>Bantuan CBT</Typography>
+            <Typography sx={{ fontSize: 12, fontWeight: 600 }}>Privasi &amp; Bantuan</Typography>
           </Box>
-          <Typography sx={{ fontSize: 11, fontWeight: 700 }}>v2.5.0</Typography>
+          <Typography sx={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>v2.5</Typography>
         </Box>
       </Box>
     </Box>

@@ -241,13 +241,13 @@ export default function AttemptResultPage() {
             <Box>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 1 }}>
                 <Chip
-                  label={attempt.status === 'EXPIRED' ? 'Waktu Habis (Auto-Submit)' : 'Submitted'}
+                  label={attempt.status === 'EXPIRED' ? 'Waktu Habis (Auto-Submit)' : 'Terkumpul'}
                   color={attempt.status === 'EXPIRED' ? 'warning' : 'success'}
                   size="small"
                 />
                 {score.is_passed === true && (
                   <Chip
-                    label="LULUS PASSING GRADE"
+                    label="MEMENUHI AMBANG BATAS SIMULASI"
                     color="success"
                     size="small"
                     icon={<EmojiEventsOutlinedIcon />}
@@ -256,13 +256,12 @@ export default function AttemptResultPage() {
                 )}
                 {score.is_passed === false && (
                   <Chip
-                    label="BELUM LULUS PASSING GRADE"
+                    label="BELUM MEMENUHI AMBANG BATAS"
                     color="error"
                     size="small"
                     sx={{ fontWeight: 800 }}
                   />
                 )}
-                <Chip label={score.calculation_version} size="small" variant="outlined" />
               </Stack>
               <Typography variant="h4" sx={{ fontWeight: 900, color: '#0037b0' }}>
                 {score.total_score} / {score.max_score}
@@ -549,7 +548,24 @@ export default function AttemptResultPage() {
                     {item.is_marked_for_review && (
                       <Chip size="small" label="Ragu-ragu" color="warning" variant="outlined" />
                     )}
-                    <Chip size="small" label={item.question_type} variant="outlined" />
+                    <Chip
+                      size="small"
+                      label={
+                        (
+                          {
+                            SINGLE_CHOICE: 'Pilihan Ganda',
+                            MULTI_SELECT: 'Pilihan Ganda Kompleks',
+                            TRUE_FALSE: 'Benar / Salah',
+                            MATCHING: 'Menjodohkan',
+                            SHORT_ANSWER: 'Isian Singkat',
+                            NUMERICAL: 'Numerik',
+                            ESSAY: 'Uraian',
+                            CASE_STUDY: 'Studi Kasus',
+                          } as Record<string, string>
+                        )[item.question_type] ?? item.question_type
+                      }
+                      variant="outlined"
+                    />
                     <Typography variant="caption" color="text.secondary">
                       Bobot: {item.weight}
                     </Typography>
@@ -605,10 +621,10 @@ export default function AttemptResultPage() {
                         mb: 1.5,
                         border: '1px solid #e2e8f0',
                         borderRadius: 2,
-                        overflow: 'hidden',
+                        overflowX: 'auto',
                       }}
                     >
-                      <Table size="small">
+                      <Table size="small" sx={{ minWidth: 440 }}>
                         <TableHead>
                           <TableRow sx={{ bgcolor: '#f8fafc' }}>
                             <TableCell sx={{ fontWeight: 700 }}>Premis Kiri</TableCell>
@@ -686,40 +702,42 @@ export default function AttemptResultPage() {
             <Typography variant="h6" sx={{ fontWeight: 800, mb: 1.5 }}>
               Peringkat Nasional / Tryout Ini
             </Typography>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>Peringkat</TableCell>
-                  <TableCell>Peserta</TableCell>
-                  <TableCell align="right">Skor</TableCell>
-                  <TableCell align="right">Persentase</TableCell>
-                  <TableCell align="center">Status</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {leaderboardQuery.data.slice(0, 10).map((entry) => (
-                  <TableRow key={entry.attempt_id} selected={entry.attempt_id === attempt.id}>
-                    <TableCell>
-                      <strong>#{entry.rank}</strong>
-                    </TableCell>
-                    <TableCell>{entry.username}</TableCell>
-                    <TableCell align="right">
-                      {entry.total_score} / {entry.max_score}
-                    </TableCell>
-                    <TableCell align="right">{Number(entry.percentage).toFixed(1)}%</TableCell>
-                    <TableCell align="center">
-                      {entry.is_passed === true ? (
-                        <Chip size="small" color="success" label="Lulus" />
-                      ) : entry.is_passed === false ? (
-                        <Chip size="small" color="error" label="Belum Lulus" />
-                      ) : (
-                        '-'
-                      )}
-                    </TableCell>
+            <Box sx={{ overflowX: 'auto' }}>
+              <Table size="small" sx={{ minWidth: 520 }}>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Peringkat</TableCell>
+                    <TableCell>Peserta</TableCell>
+                    <TableCell align="right">Skor</TableCell>
+                    <TableCell align="right">Persentase</TableCell>
+                    <TableCell align="center">Status</TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHead>
+                <TableBody>
+                  {leaderboardQuery.data.slice(0, 10).map((entry) => (
+                    <TableRow key={entry.attempt_id} selected={entry.attempt_id === attempt.id}>
+                      <TableCell>
+                        <strong>#{entry.rank}</strong>
+                      </TableCell>
+                      <TableCell>{entry.username}</TableCell>
+                      <TableCell align="right">
+                        {entry.total_score} / {entry.max_score}
+                      </TableCell>
+                      <TableCell align="right">{Number(entry.percentage).toFixed(1)}%</TableCell>
+                      <TableCell align="center">
+                        {entry.is_passed === true ? (
+                          <Chip size="small" color="success" label="Memenuhi Batas" />
+                        ) : entry.is_passed === false ? (
+                          <Chip size="small" color="error" label="Belum Memenuhi" />
+                        ) : (
+                          '-'
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Box>
           </Card>
         )}
       </Box>

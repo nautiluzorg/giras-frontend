@@ -191,6 +191,8 @@ export default function ExamQuestionNavigator({
                 key={question.id}
                 onClick={() => goToQuestion(index)}
                 title={`Soal ${question.order}`}
+                aria-label={`Soal ${question.order}${isMarked ? ', ditandai ragu-ragu' : isAnswered ? ', sudah dijawab' : ', belum dijawab'}`}
+                aria-current={isCurrent ? 'step' : undefined}
                 sx={{
                   minWidth: 0,
                   minHeight: 42,
@@ -297,7 +299,7 @@ function SummaryView({
 
       <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: '#eff4ff' }}>
         <Typography variant="caption" color="text.secondary">
-          Setelah submit, jawaban tidak dapat diubah kembali.
+          Setelah dikumpulkan, jawaban tidak dapat diubah kembali.
         </Typography>
       </Box>
 
@@ -312,7 +314,7 @@ function SummaryView({
           disabled={submitting}
           sx={{ bgcolor: '#9a4200', '&:hover': { bgcolor: '#753000' } }}
         >
-          {submitting ? 'Mengirim...' : 'Submit'}
+          {submitting ? 'Mengirim...' : 'Kumpulkan'}
         </Button>
       </Box>
     </Box>
