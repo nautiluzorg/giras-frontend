@@ -1,20 +1,21 @@
 # GIRAS Frontend (Assessment Suite Indonesia)
 
-> **Catatan terakhir diperbarui**: 2026-12-12 (`main` — Fase 1, Fase 2, Fase 3 & Fase 4 100% selesai)
+> **Catatan terakhir diperbarui**: 2026-12-29 (`main` — Multi-Page Publik, Unified `TopNavbar`, dan Billing Package Catalog selesai)
 
 Frontend React 19 + TypeScript + Vite 8 untuk platform asesmen & CBT digital **GIRAS** (B2C & B2B: Pendidikan SD/SMP/SMA, TKA, Ujian Sekolah, UTBK-SNBT, CPNS/PPPK/Kedinasan, Portal Sekolah & Bimbel, Rekrutmen Corporate/HRD, Lembaga Kursus/Pelatihan, serta Specialized Assessment — audio listening, profil multi-dimensi non-diagnostik & tracker Non-CBT). Terintegrasi penuh dengan `giras-backend` (Django 6.1 + DRF + JWT RBAC multi-tenant).
 
 ## Tech Stack
 
 - **Core**: React 19, TypeScript, Vite 8 (Rolldown), React Router v7 (`React.lazy` route code-splitting)
-- **UI**: Material UI (MUI v9) + Emotion + KaTeX (`MathText` untuk rumus matematika)
+- **UI**: Material UI (MUI v9) + Emotion + `@fontsource/poppins` (self-hosted font utama) + lazy-loaded KaTeX (`MathText` untuk rumus matematika)
 - **State & Data**: TanStack React Query v5 (server state), Zustand v5 (auth & CBT local state), Axios (JWT auto-refresh interceptor)
 - **Production Runtime**: Multi-stage Docker + Nginx reverse proxy (`nginx/default.conf`)
 
 ## Fitur Utama yang Sudah Terimplementasi
 
 ### 1. Autentikasi Publik, RBAC & Kepatuhan UU PDP
-- Registrasi publik (`/register`), login username/email (`/login`), verifikasi email (`/verify-email`), lupa/reset password (`/forgot-password`, `/reset-password`), pengaturan profil & ubah password (`/profile`), **unduh data pribadi JSON (Hak Portabilitas Data UU PDP)**, anonimisasi akun sesuai **UU No. 27 Tahun 2022 (UU PDP)**, dan halaman Kebijakan Privasi (`/privacy`).
+- Registrasi publik (`/register`), login username/email (`/login`, auto-redirect ke `/app` bila sudah login), verifikasi email (`/verify-email`), lupa/reset password (`/forgot-password`, `/reset-password`), pengaturan profil full-width + **upload/hapus foto profil (avatar WebP)** + ubah password (`/profile`), **unduh data pribadi JSON (Hak Portabilitas Data UU PDP)**, anonimisasi akun sesuai **UU No. 27 Tahun 2022 (UU PDP)**, dan halaman Kebijakan Privasi (`/privacy`).
+- **Arsitektur Multi-Page Publik & Unified Fixed `TopNavbar`**: Halaman publik terpisah (`/`, `/packages`, `/fitur`, `/kategori`, `/solusi`) dengan satu header identik (`TopNavbar`, fixed `72px`) yang dipakai bersama di `PublicLayout` maupun `AppLayout` (lengkap dengan menu publik, kolom pencarian global, dan kontrol akun/avatar).
 - Proteksi rute berbasis role (`Participant`, `Author`, `Reviewer`, `Admin`) di `src/core/auth/AuthGuard.tsx`.
 
 ### 2. Ruang Ujian CBT Tahan Gangguan Jaringan, Audio Listening & Anti-Curang
@@ -60,7 +61,7 @@ src/
 │   ├── corporate/    Portal Rekrutmen HRD (lowongan, tahapan, kandidat, undangan, competency fit & laporan HR) + PublicInvitationPage (/invite/:token)
 │   ├── training/     Portal Training & Kursus (program, modul, enrollment, Learning Gain, sertifikat internal non-resmi) + PublicCertificateVerifyPage
 │   └── readiness/    Portal Non-CBT Readiness Tracker (/readiness — kesamaptaan, checklist berkas/wawancara & pemetaan SNBP)
-├── layouts/        AppLayout, AppSidebar, AppHeader
+├── layouts/        TopNavbar (unified fixed header), PublicLayout, PublicNavLinks, PublicFooter, BrandLogo, BackOfficeTopBar, AppLayout, AppSidebar
 └── theme/          Tema MUI
 ```
 
@@ -78,7 +79,7 @@ VITE_API_BASE_URL=http://127.0.0.1:8000/api
 npm install
 npm run dev      # Jalankan dev server Vite (http://localhost:5173)
 npm run lint     # ESLint (React 19 + TypeScript)
-npm test         # Unit test Vitest (21 file, 59 tests: AuthGuard, apiError, taxonomy, AI presets, offline queue, attemptStore + MATCHING, audio listening, score distribution, billing, organization + integrations, corporate, training, readiness)
+npm test         # Unit test Vitest (25 file, 69 tests: AuthGuard, ProfileAvatar, apiError, taxonomy, AI presets, offline queue, attemptStore + MATCHING, audio listening, score distribution, billing, organization + integrations, corporate, training, readiness)
 npm run build    # Type-check (tsc -b) + Vite production build
 npm run preview  # Preview hasil build lokal
 ```

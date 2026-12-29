@@ -12,33 +12,60 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
-import MailOutlineOutlinedIcon from '@mui/icons-material/MailOutlineOutlined';
-import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, Navigate, useNavigate } from 'react-router-dom';
 
 import { usePageMeta } from '@/components/ui/usePageMeta';
 import { getApiErrorMessage } from '@/core/api/apiError';
 import { registerParticipant } from '@/core/auth/authApi';
 import { useAuthStore } from '@/core/auth/authStore';
+import { NAV_COLORS } from '@/layouts/publicNav';
 
 import AuthLayout from './AuthLayout';
+
+const CLEAN_INPUT_SX = {
+  '& .MuiOutlinedInput-root': {
+    minHeight: 50,
+    borderRadius: '6px',
+    bgcolor: '#ffffff',
+    fontSize: '0.95rem',
+    color: NAV_COLORS.ink,
+    transition: 'border-color 180ms ease, box-shadow 180ms ease',
+    '& fieldset': {
+      borderColor: NAV_COLORS.line,
+      transition: 'border-color 180ms ease',
+    },
+    '&:hover fieldset': {
+      borderColor: '#cbd5e1',
+    },
+    '&.Mui-focused': {
+      boxShadow: '0 0 0 4px rgba(47, 111, 235, 0.1)',
+    },
+    '&.Mui-focused fieldset': {
+      borderColor: 'rgba(47, 111, 235, 0.55)',
+      borderWidth: 1,
+    },
+    '& input::placeholder': {
+      color: '#9aa2b1',
+      opacity: 1,
+    },
+  },
+} as const;
 
 export default function RegisterPage() {
   usePageMeta({
     title: 'Daftar Akun Baru',
-    description: 'Daftar gratis di GIRAS untuk mengikuti tryout CPNS, UTBK-SNBT, Kedinasan, dan SD/SMP/SMA.',
+    description:
+      'Daftar gratis di GIRAS untuk mengikuti tryout CPNS, UTBK-SNBT, Kedinasan, dan SD/SMP/SMA.',
   });
   const navigate = useNavigate();
+  const accessToken = useAuthStore((state) => state.accessToken);
   const setTokens = useAuthStore((state) => state.setTokens);
   const setUser = useAuthStore((state) => state.setUser);
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [agree, setAgree] = useState(false);
@@ -81,7 +108,6 @@ export default function RegisterPage() {
       const result = await registerParticipant({
         full_name: fullName.trim(),
         email: email.trim(),
-        phone_number: phoneNumber.trim(),
         password,
         privacy_consent: agree,
       });
@@ -98,9 +124,13 @@ export default function RegisterPage() {
     }
   };
 
+  if (accessToken && !submitting) {
+    return <Navigate to="/app" replace />;
+  }
+
   return (
     <AuthLayout
-      eyebrow="MULAI PERJALANANMU"
+      eyebrow="Mulai perjalanan belajarmu"
       title="Buat akun GIRAS"
       description="Bergabung dengan platform tryout digital untuk CPNS, UTBK-SNBT, Kedinasan, dan SD/SMP/SMA seluruh Indonesia."
       footer={
@@ -109,146 +139,238 @@ export default function RegisterPage() {
           <Box
             component={RouterLink}
             to="/login"
-            sx={{ color: '#2563eb', fontWeight: 800, textDecoration: 'none' }}
+            sx={{
+              color: NAV_COLORS.primary,
+              fontWeight: 600,
+              textDecoration: 'none',
+              '&:hover': { textDecoration: 'underline' },
+            }}
           >
             Masuk di sini
           </Box>
         </>
       }
     >
-      <Typography component="h2" variant="h5" sx={{ fontWeight: 900, letterSpacing: '-.02em' }}>
-        Daftar akun baru
+      <Typography
+        component="h1"
+        sx={{
+          fontSize: { xs: '1.7rem', sm: '2.1rem' },
+          lineHeight: 1.2,
+          fontWeight: 800,
+          letterSpacing: '-0.03em',
+          color: NAV_COLORS.ink,
+          textWrap: 'balance',
+        }}
+      >
+        Daftar akun{' '}
+        <Box
+          component="span"
+          sx={{
+            background: 'linear-gradient(90deg, #2f6feb 0%, #1d4ed8 55%, #0284c7 100%)',
+            backgroundClip: 'text',
+            WebkitBackgroundClip: 'text',
+            color: 'transparent',
+            WebkitTextFillColor: 'transparent',
+          }}
+        >
+          GIRAS gratis
+        </Box>
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-        Satu akun GIRAS berlaku fleksibel untuk seluruh jenjang: SD, SMP, SMA, UTBK-SNBT, Kedinasan,
-        hingga CPNS.
+      <Typography
+        sx={{
+          mt: 1,
+          fontSize: '0.95rem',
+          color: NAV_COLORS.muted,
+          lineHeight: 1.65,
+        }}
+      >
+        Satu akun fleksibel untuk seluruh jenjang: SD, SMP, SMA, UTBK-SNBT, Kedinasan, hingga CPNS.
       </Typography>
 
       {error && (
-        <Alert severity="error" sx={{ mt: 3 }}>
+        <Alert severity="error" sx={{ mt: 3, borderRadius: '6px' }}>
           {error}
         </Alert>
       )}
 
-      <Box component="form" noValidate onSubmit={handleSubmit} sx={{ mt: 3 }}>
-        <TextField
-          fullWidth
-          required
-          label="Nama lengkap"
-          value={fullName}
-          onChange={(event) => setFullName(event.target.value)}
-          placeholder="Masukkan nama lengkap"
-          autoComplete="name"
-          disabled={submitting}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <PersonOutlineOutlinedIcon color="action" />
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
-        <TextField
-          fullWidth
-          required
-          label="Email"
-          type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder="nama@email.com"
-          autoComplete="email"
-          disabled={submitting}
-          sx={{ mt: 2 }}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <MailOutlineOutlinedIcon color="action" />
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
-        <TextField
-          fullWidth
-          label="Nomor WhatsApp (Opsional)"
-          value={phoneNumber}
-          onChange={(event) => setPhoneNumber(event.target.value)}
-          placeholder="08xxxxxxxxxx"
-          disabled={submitting}
-          sx={{ mt: 2 }}
-        />
-        <TextField
-          fullWidth
-          required
-          label="Password"
-          type={showPassword ? 'text' : 'password'}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          autoComplete="new-password"
-          helperText="Minimal 8 karakter, kombinasikan huruf dan angka"
-          disabled={submitting}
-          sx={{ mt: 2 }}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <LockOutlinedIcon color="action" />
-                </InputAdornment>
-              ),
-              endAdornment: (
-                <InputAdornment position="end">
-                  <IconButton
-                    aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                    onClick={() => setShowPassword((visible) => !visible)}
-                    edge="end"
-                  >
-                    {showPassword ? <VisibilityOffOutlinedIcon /> : <VisibilityOutlinedIcon />}
-                  </IconButton>
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
-        <TextField
-          fullWidth
-          required
-          label="Konfirmasi password"
-          type={showConfirmation ? 'text' : 'password'}
-          value={confirmation}
-          onChange={(event) => setConfirmation(event.target.value)}
-          autoComplete="new-password"
-          disabled={submitting}
-          sx={{ mt: 2 }}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <LockOutlinedIcon color="action" />
-                </InputAdornment>
-              ),
-              endAdornment: (
-                <InputAdornment position="end">
-                  <IconButton
-                    aria-label={showConfirmation ? 'Sembunyikan password' : 'Tampilkan password'}
-                    onClick={() => setShowConfirmation((visible) => !visible)}
-                    edge="end"
-                  >
-                    {showConfirmation ? <VisibilityOffOutlinedIcon /> : <VisibilityOutlinedIcon />}
-                  </IconButton>
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
+      <Box
+        component="form"
+        noValidate
+        onSubmit={handleSubmit}
+        sx={{ mt: 3.5, display: 'grid', gap: 2.25 }}
+      >
+        {/* Full Name */}
+        <Box>
+          <Box
+            component="label"
+            htmlFor="register-full-name"
+            sx={{
+              display: 'block',
+              mb: 0.9,
+              fontSize: '0.9rem',
+              fontWeight: 600,
+              color: NAV_COLORS.ink,
+            }}
+          >
+            Nama lengkap
+          </Box>
+          <TextField
+            id="register-full-name"
+            fullWidth
+            required
+            value={fullName}
+            onChange={(event) => setFullName(event.target.value)}
+            placeholder="Masukkan nama lengkap"
+            autoComplete="name"
+            disabled={submitting}
+            sx={CLEAN_INPUT_SX}
+          />
+        </Box>
+
+        {/* Email */}
+        <Box>
+          <Box
+            component="label"
+            htmlFor="register-email"
+            sx={{
+              display: 'block',
+              mb: 0.9,
+              fontSize: '0.9rem',
+              fontWeight: 600,
+              color: NAV_COLORS.ink,
+            }}
+          >
+            Email
+          </Box>
+          <TextField
+            id="register-email"
+            fullWidth
+            required
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="nama@email.com"
+            autoComplete="email"
+            disabled={submitting}
+            sx={CLEAN_INPUT_SX}
+          />
+        </Box>
+
+        {/* Password */}
+        <Box>
+          <Box
+            component="label"
+            htmlFor="register-password"
+            sx={{
+              display: 'block',
+              mb: 0.9,
+              fontSize: '0.9rem',
+              fontWeight: 600,
+              color: NAV_COLORS.ink,
+            }}
+          >
+            Kata sandi
+          </Box>
+          <TextField
+            id="register-password"
+            fullWidth
+            required
+            type={showPassword ? 'text' : 'password'}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="Minimal 8 karakter"
+            autoComplete="new-password"
+            helperText="Minimal 8 karakter, kombinasikan huruf dan angka"
+            disabled={submitting}
+            sx={CLEAN_INPUT_SX}
+            slotProps={{
+              input: {
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      edge="end"
+                      sx={{
+                        color: NAV_COLORS.muted,
+                        '&:hover': { color: NAV_COLORS.ink },
+                      }}
+                    >
+                      {showPassword ? <VisibilityOffOutlinedIcon /> : <VisibilityOutlinedIcon />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+        </Box>
+
+        {/* Confirm Password */}
+        <Box>
+          <Box
+            component="label"
+            htmlFor="register-password-confirm"
+            sx={{
+              display: 'block',
+              mb: 0.9,
+              fontSize: '0.9rem',
+              fontWeight: 600,
+              color: NAV_COLORS.ink,
+            }}
+          >
+            Konfirmasi kata sandi
+          </Box>
+          <TextField
+            id="register-password-confirm"
+            fullWidth
+            required
+            type={showConfirmation ? 'text' : 'password'}
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+            placeholder="Ulangi kata sandi"
+            autoComplete="new-password"
+            disabled={submitting}
+            sx={CLEAN_INPUT_SX}
+            slotProps={{
+              input: {
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      aria-label={
+                        showConfirmation
+                          ? 'Sembunyikan konfirmasi kata sandi'
+                          : 'Tampilkan konfirmasi kata sandi'
+                      }
+                      onClick={() => setShowConfirmation((visible) => !visible)}
+                      edge="end"
+                      sx={{
+                        color: NAV_COLORS.muted,
+                        '&:hover': { color: NAV_COLORS.ink },
+                      }}
+                    >
+                      {showConfirmation ? <VisibilityOffOutlinedIcon /> : <VisibilityOutlinedIcon />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+        </Box>
+
+        {/* Privacy Consent */}
         <FormControlLabel
           control={
             <Checkbox
+              size="small"
               checked={agree}
               onChange={(event) => setAgree(event.target.checked)}
               disabled={submitting}
+              sx={{
+                p: 0.5,
+                mr: 0.75,
+                color: '#cbd5e1',
+                '&.Mui-checked': { color: NAV_COLORS.primary },
+              }}
             />
           }
           label={
@@ -257,26 +379,61 @@ export default function RegisterPage() {
               <Box
                 component={RouterLink}
                 to="/privacy"
-                sx={{ color: '#2563eb', fontWeight: 700, textDecoration: 'none' }}
+                sx={{
+                  color: NAV_COLORS.primary,
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  '&:hover': { textDecoration: 'underline' },
+                }}
               >
                 Ketentuan Penggunaan &amp; Kebijakan Privasi (UU PDP)
               </Box>
             </span>
           }
-          sx={{ mt: 1, color: '#475569', '& .MuiFormControlLabel-label': { fontSize: '.82rem' } }}
+          sx={{
+            mx: 0,
+            mt: -0.25,
+            color: NAV_COLORS.muted,
+            '& .MuiFormControlLabel-label': {
+              fontSize: '0.78rem',
+              lineHeight: 1.4,
+              whiteSpace: { xs: 'normal', sm: 'nowrap' },
+            },
+          }}
         />
+
+        {/* Primary Submit Button matching LoginPage */}
         <Button
           type="submit"
           fullWidth
           variant="contained"
-          size="large"
           disabled={submitting}
-          endIcon={
-            submitting ? <CircularProgress size={18} color="inherit" /> : <ArrowForwardOutlinedIcon />
-          }
-          sx={{ mt: 2, py: 1.35 }}
+          sx={{
+            minHeight: 52,
+            borderRadius: '8px',
+            fontSize: '0.96rem',
+            fontWeight: 600,
+            letterSpacing: '-0.01em',
+            color: '#ffffff',
+            border: `1px solid ${NAV_COLORS.primary}`,
+            background: `linear-gradient(180deg, ${NAV_COLORS.primaryLight} 0%, ${NAV_COLORS.primary} 100%)`,
+            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.3), 0 1px 2px rgba(47,111,235,0.25)',
+            transition: 'transform 200ms ease, box-shadow 200ms ease, background 200ms ease',
+            '&:hover': {
+              transform: 'translateY(-1px)',
+              background: 'linear-gradient(180deg, #5c93f5 0%, #3878f0 100%)',
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.32), 0 10px 20px rgba(47,111,235,0.2)',
+            },
+          }}
         >
-          {submitting ? 'Membuat akun...' : 'Buat akun'}
+          {submitting ? (
+            <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.25 }}>
+              <CircularProgress size={18} color="inherit" />
+              <span>Membuat akun...</span>
+            </Box>
+          ) : (
+            'Buat akun'
+          )}
         </Button>
       </Box>
     </AuthLayout>

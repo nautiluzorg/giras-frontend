@@ -1,6 +1,17 @@
 import type { Components, Theme } from '@mui/material/styles';
 
 export const components: Components<Theme> = {
+  MuiCssBaseline: {
+    styleOverrides: {
+      'html, body': {
+        fontFamily: '"Poppins", sans-serif',
+      },
+      'button, input, textarea, select, optgroup': {
+        fontFamily: '"Poppins", sans-serif',
+      },
+    },
+  },
+
   MuiButton: {
     defaultProps: {
       disableElevation: true,

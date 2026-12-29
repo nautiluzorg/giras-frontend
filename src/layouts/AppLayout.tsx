@@ -5,28 +5,44 @@ import { Alert, Box, Button } from '@mui/material';
 import LockResetOutlinedIcon from '@mui/icons-material/LockResetOutlined';
 
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
-import { useAuthStore } from '@/core/auth/authStore';
+import { INTERNAL_STAFF_ROLES } from '@/core/auth/auth.types';
+import { useAuthStore, userHasAnyRole } from '@/core/auth/authStore';
+import { useActiveOrganization } from '@/domains/organization/hooks/useOrganizations';
+import { hasOrgRole, ORG_STAFF_ROLES } from '@/domains/organization/types/organization.types';
 
-import AppHeader from './AppHeader';
 import AppSidebar, { DRAWER_WIDTH } from './AppSidebar';
+import BackOfficeTopBar from './BackOfficeTopBar';
+import TopNavbar from './TopNavbar';
+import { PUBLIC_NAVBAR_HEIGHT } from './publicNav';
 
 export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const user = useAuthStore((state) => state.user);
+  const { activeOrg } = useActiveOrganization();
+  const isInternalStaff = userHasAnyRole(user, INTERNAL_STAFF_ROLES);
+  const isOrgStaff = Boolean(activeOrg && hasOrgRole(activeOrg.my_role, ORG_STAFF_ROLES, false));
+  const isBackOfficeUser = isInternalStaff || isOrgStaff;
   const mustChangePassword = Boolean(user?.profile?.must_change_password);
   const isOnProfilePage = location.pathname === '/profile';
 
   return (
     <Box sx={{ minHeight: '100dvh', bgcolor: '#f8f9ff' }}>
+      {isBackOfficeUser ? (
+        <BackOfficeTopBar
+          onOpenAppSidebar={() => setMobileOpen(true)}
+          activeOrgName={activeOrg?.name}
+        />
+      ) : (
+        <TopNavbar onOpenAppSidebar={() => setMobileOpen(true)} />
+      )}
       <AppSidebar mobileOpen={mobileOpen} onMobileClose={() => setMobileOpen(false)} />
       <Box sx={{ minHeight: '100dvh', ml: { xs: 0, md: `${DRAWER_WIDTH}px` }, minWidth: 0 }}>
-        <AppHeader onOpenMenu={() => setMobileOpen(true)} />
         <Box
           component="main"
           sx={{
             minHeight: '100dvh',
-            pt: { xs: '80px', md: '88px' },
+            pt: { xs: `${PUBLIC_NAVBAR_HEIGHT + 16}px`, md: `${PUBLIC_NAVBAR_HEIGHT + 24}px` },
             pb: { xs: 2, md: 3 },
             px: { xs: 2, md: 3, lg: 4 },
             overflowX: 'hidden',

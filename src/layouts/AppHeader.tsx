@@ -12,8 +12,6 @@ import {
   Typography,
 } from '@mui/material';
 
-import AccessAlarmOutlinedIcon from '@mui/icons-material/AccessAlarmOutlined';
-import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
 import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
 import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
@@ -25,6 +23,8 @@ import { useAuthStore } from '@/core/auth/authStore';
 import { useOrgContextStore } from '@/domains/organization/stores/orgContextStore';
 
 import { DRAWER_WIDTH } from './AppSidebar';
+import { PUBLIC_NAVBAR_HEIGHT } from './publicNav';
+import PublicNavLinks from './PublicNavLinks';
 
 interface AppHeaderProps {
   onOpenMenu: () => void;
@@ -83,13 +83,14 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
       sx={{
         left: { xs: 0, md: DRAWER_WIDTH },
         width: { xs: '100%', md: `calc(100% - ${DRAWER_WIDTH}px)` },
-        bgcolor: 'rgba(255,255,255,.9)',
-        color: '#0b1c30',
-        backdropFilter: 'blur(18px)',
-        borderBottom: '1px solid #e5eeff',
+        bgcolor: 'rgba(255,255,255,.95)',
+        color: '#0f172a',
+        backdropFilter: 'blur(12px)',
+        borderBottom: '1px solid #e2e8f0',
+        boxShadow: '0 2px 10px rgba(15,23,42,.04)',
       }}
     >
-      <Toolbar sx={{ minHeight: '64px !important', px: { xs: 2, md: 4 }, gap: 2 }}>
+      <Toolbar sx={{ minHeight: `${PUBLIC_NAVBAR_HEIGHT}px !important`, px: { xs: 2, md: 3 }, gap: 2 }}>
         <IconButton
           onClick={onOpenMenu}
           aria-label="Buka menu navigasi"
@@ -98,13 +99,17 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
           <MenuOutlinedIcon />
         </IconButton>
 
-        <Box component="form" onSubmit={handleHeaderSearchSubmit} sx={{ width: { xs: '100%', sm: 360 } }}>
+        <Box
+          component="form"
+          onSubmit={handleHeaderSearchSubmit}
+          sx={{ width: { xs: '100%', sm: 220, xl: 260 }, flexShrink: 1 }}
+        >
           <TextField
             fullWidth
             size="small"
             value={headerSearch}
             onChange={(event) => setHeaderSearch(event.target.value)}
-            placeholder="Cari judul tryout atau ujian..."
+            placeholder="Cari tryout atau ujian..."
             sx={{
               '& .MuiOutlinedInput-root': {
                 border: 0,
@@ -128,66 +133,11 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
           />
         </Box>
 
-        <Box sx={{ flex: 1 }} />
-        <Box
-          sx={{
-            display: { xs: 'none', lg: 'flex' },
-            alignItems: 'center',
-            gap: 1,
-            px: 1.5,
-            py: 0.75,
-            borderRadius: 3,
-            bgcolor: '#dae2fd',
-          }}
-        >
-          <FlagOutlinedIcon sx={{ color: '#1d4ed8', fontSize: 20 }} />
-          <Box>
-            <Typography
-              sx={{
-                color: '#434655',
-                fontSize: 9,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                lineHeight: 1.1,
-              }}
-            >
-              Platform
-            </Typography>
-            <Typography sx={{ color: '#131b2e', fontSize: 12, fontWeight: 800, lineHeight: 1.2 }}>
-              GIRAS CAT
-            </Typography>
-          </Box>
+        <Box sx={{ mx: 'auto' }}>
+          <PublicNavLinks />
         </Box>
 
-        <Box
-          sx={{
-            display: { xs: 'none', md: 'flex' },
-            alignItems: 'center',
-            gap: 1,
-            px: 1.5,
-            py: 0.75,
-            borderRadius: 3,
-            bgcolor: '#dce9ff',
-          }}
-        >
-          <AccessAlarmOutlinedIcon sx={{ color: '#9a4200', fontSize: 20 }} />
-          <Box>
-            <Typography
-              sx={{
-                color: '#434655',
-                fontSize: 9,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                lineHeight: 1.1,
-              }}
-            >
-              Status Akun
-            </Typography>
-            <Typography sx={{ color: '#753000', fontSize: 12, fontWeight: 800, lineHeight: 1.2 }}>
-              Aktif
-            </Typography>
-          </Box>
-        </Box>
+        <Box sx={{ flex: { xs: 0, sm: 1, lg: 0 } }} />
 
         <Tooltip title="Buka Pengaturan Profil">
           <Box
@@ -221,7 +171,14 @@ export default function AppHeader({ onOpenMenu }: AppHeaderProps) {
             <Avatar
               src={user?.profile?.avatar_url || undefined}
               alt={displayName}
-              sx={{ width: 32, height: 32, bgcolor: '#1d4ed8', fontSize: 12, fontWeight: 800 }}
+              sx={{
+                width: 36,
+                height: 36,
+                bgcolor: '#1d4ed8',
+                fontSize: 13,
+                fontWeight: 800,
+                border: '2px solid #dbeafe',
+              }}
             >
               {initials}
             </Avatar>

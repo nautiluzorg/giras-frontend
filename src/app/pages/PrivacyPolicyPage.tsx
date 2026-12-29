@@ -1,10 +1,11 @@
-import { Box, Button, Card, CardContent, Chip, Container, Divider, Stack, Typography } from '@mui/material';
+import { Box, Button, Card, CardContent, Chip, Divider, Stack, Typography } from '@mui/material';
 import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import { Link as RouterLink } from 'react-router-dom';
 
 import { usePageMeta } from '@/components/ui/usePageMeta';
 import { useAuthStore } from '@/core/auth/authStore';
+import { PUBLIC_CONTAINER_SX } from '@/layouts/publicNav';
 
 const POLICY_SECTIONS = [
   {
@@ -42,7 +43,7 @@ export default function PrivacyPolicyPage() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: '#f8fafc', py: { xs: 4, md: 6 } }}>
-      <Container maxWidth="md">
+      <Box sx={PUBLIC_CONTAINER_SX}>
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
           sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 2, mb: 3 }}
@@ -121,7 +122,7 @@ export default function PrivacyPolicyPage() {
             </Stack>
           </CardContent>
         </Card>
-      </Container>
+      </Box>
     </Box>
   );
 }

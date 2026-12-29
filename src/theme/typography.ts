@@ -1,13 +1,7 @@
 import type { TypographyVariantsOptions } from '@mui/material/styles';
 
 export const typography: TypographyVariantsOptions = {
-  fontFamily: [
-    '"Poppins"',
-    'Inter',
-    'Roboto',
-    'Arial',
-    'sans-serif',
-  ].join(','),
+  fontFamily: '"Poppins", sans-serif',
 
   h1: {
     fontSize: '2.25rem',

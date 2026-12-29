@@ -12,16 +12,28 @@
   box-sizing: border-box;
 }
 
+html {
+  overflow-y: scroll;
+}
+
 html,
 body {
   margin: 0;
   padding: 0;
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
-  font-family: 'Poppins', Inter, Roboto, Arial, sans-serif;
+  overflow-x: clip;
+  font-family: 'Poppins', sans-serif;
   background-color: #f8fafc;
   color: #0f172a;
+}
+
+button,
+input,
+textarea,
+select,
+optgroup {
+  font-family: inherit;
 }
 
 #root {

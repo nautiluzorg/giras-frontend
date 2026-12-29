@@ -12,7 +12,11 @@ import {
 } from '@/core/auth/auth.types';
 
 const AppLayout = lazy(() => import('@/layouts/AppLayout'));
+const PublicLayout = lazy(() => import('@/layouts/PublicLayout'));
 const LandingPage = lazy(() => import('@/app/pages/LandingPage'));
+const FeaturesPage = lazy(() => import('@/app/pages/FeaturesPage'));
+const CategoriesPage = lazy(() => import('@/app/pages/CategoriesPage'));
+const SolutionsPage = lazy(() => import('@/app/pages/SolutionsPage'));
 const NotFoundPage = lazy(() => import('@/app/pages/NotFoundPage'));
 const ProductCatalogPage = lazy(() => import('@/app/pages/ProductCatalogPage'));
 const LoginPage = lazy(() => import('@/app/pages/LoginPage'));
@@ -101,44 +105,61 @@ function withSuspense(element: ReactElement): ReactElement {
 
 const router = createBrowserRouter([
   {
-    path: '/',
-    element: withSuspense(<LandingPage />),
-  },
-  {
-    path: '/packages',
-    element: withSuspense(<ProductCatalogPage />),
-  },
-  {
-    path: '/login',
-    element: withSuspense(<LoginPage />),
-  },
-  {
-    path: '/register',
-    element: withSuspense(<RegisterPage />),
-  },
-  {
-    path: '/forgot-password',
-    element: withSuspense(<ForgotPasswordPage />),
-  },
-  {
-    path: '/reset-password',
-    element: withSuspense(<ResetPasswordPage />),
-  },
-  {
-    path: '/verify-email',
-    element: withSuspense(<VerifyEmailPage />),
-  },
-  {
-    path: '/privacy',
-    element: withSuspense(<PrivacyPolicyPage />),
+    element: withSuspense(<PublicLayout />),
+    children: [
+      {
+        path: '/',
+        element: withSuspense(<LandingPage />),
+      },
+      {
+        path: '/packages',
+        element: withSuspense(<ProductCatalogPage />),
+      },
+      {
+        path: '/fitur',
+        element: withSuspense(<FeaturesPage />),
+      },
+      {
+        path: '/kategori',
+        element: withSuspense(<CategoriesPage />),
+      },
+      {
+        path: '/solusi',
+        element: withSuspense(<SolutionsPage />),
+      },
+      {
+        path: '/login',
+        element: withSuspense(<LoginPage />),
+      },
+      {
+        path: '/register',
+        element: withSuspense(<RegisterPage />),
+      },
+      {
+        path: '/forgot-password',
+        element: withSuspense(<ForgotPasswordPage />),
+      },
+      {
+        path: '/reset-password',
+        element: withSuspense(<ResetPasswordPage />),
+      },
+      {
+        path: '/verify-email',
+        element: withSuspense(<VerifyEmailPage />),
+      },
+      {
+        path: '/privacy',
+        element: withSuspense(<PrivacyPolicyPage />),
+      },
+      {
+        path: '/verify-certificate/:code',
+        element: withSuspense(<PublicCertificateVerifyPage />),
+      },
+    ],
   },
   {
     path: '/invite/:token',
     element: withSuspense(<PublicInvitationPage />),
-  },
-  {
-    path: '/verify-certificate/:code',
-    element: withSuspense(<PublicCertificateVerifyPage />),
   },
   {
     element: <ProtectedRoute />,

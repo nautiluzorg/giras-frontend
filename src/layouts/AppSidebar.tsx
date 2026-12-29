@@ -46,6 +46,8 @@ import {
 } from '@/core/auth/auth.types';
 import { useAuthStore, userHasAnyRole } from '@/core/auth/authStore';
 import OrgSwitcher from '@/domains/organization/components/OrgSwitcher';
+
+import { PUBLIC_NAVBAR_HEIGHT } from './publicNav';
 import { useActiveOrganization } from '@/domains/organization/hooks/useOrganizations';
 import {
   hasOrgRole,
@@ -223,12 +225,12 @@ function SidebarContent({ onMobileClose }: { onMobileClose: () => void }) {
             gap: 1,
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center', gap: 1.5 }}>
             <Box
               sx={{
-                width: 40,
-                height: 40,
-                borderRadius: 3,
+                width: 36,
+                height: 36,
+                borderRadius: 2.5,
                 bgcolor: '#1d4ed8',
                 display: 'grid',
                 placeItems: 'center',
@@ -258,6 +260,18 @@ function SidebarContent({ onMobileClose }: { onMobileClose: () => void }) {
               </Typography>
             </Box>
           </Box>
+          <Typography
+            sx={{
+              display: { xs: 'none', md: 'block' },
+              fontSize: 11,
+              fontWeight: 800,
+              letterSpacing: '.08em',
+              color: '#64748b',
+              textTransform: 'uppercase',
+            }}
+          >
+            Menu Aplikasi
+          </Typography>
           <Chip
             label={primaryRole}
             size="small"
@@ -405,6 +419,8 @@ export default function AppSidebar({ mobileOpen, onMobileClose }: SidebarProps) 
           '& .MuiDrawer-paper': {
             width: DRAWER_WIDTH,
             boxSizing: 'border-box',
+            top: `${PUBLIC_NAVBAR_HEIGHT}px`,
+            height: `calc(100dvh - ${PUBLIC_NAVBAR_HEIGHT}px)`,
             borderRight: '1px solid #e5eeff',
           },
         }}
